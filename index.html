@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUX CLASH</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      color: white;
+      background: radial-gradient(
+        ellipse at top, #302050, #09090f 70%
+      );
+      text-align: center;
+    }
+
+    header {
+      padding: 25px;
+      color: #b794ff;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 5px;
+    }
+
+    main {
+      max-width: 650px;
+      margin: 65px auto;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: clamp(45px, 9vw, 85px);
+      margin: 10px 0;
+      letter-spacing: -3px;
+    }
+
+    p {
+      color: #a5a5b8;
+      line-height: 1.6;
+    }
+
+    .tag {
+      color: #b794ff;
+      letter-spacing: 3px;
+      font-size: 12px;
+    }
+
+    .prompt-card {
+      background: #171721;
+      border: 1px solid #343044;
+      border-radius: 24px;
+      padding: 35px 20px;
+      margin-top: 40px;
+    }
+
+    #prompt {
+      font-size: 25px;
+      min-height: 90px;
+      display: grid;
+      place-items: center;
+    }
+
+    button {
+      background: #8b5cf6;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 17px 30px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #a78bfa;
+      transform: translateY(-2px);
+    }
+
+    footer {
+      color: #77778a;
+      padding: 25px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>AUX CLASH</header>
+
+  <main>
+    <div class="tag">THE ULTIMATE MUSIC BATTLE</div>
+
+    <h1>Own the AUX.</h1>
+
+    <p>
+      Who has the best music taste?<br>
+      Pick your song. Beat your friends.
+    </p>
+
+    <div class="prompt-card">
+      <div class="tag">SONG PROMPT</div>
+
+      <h2 id="prompt">
+        A song that makes you feel like the main character
+      </h2>
+
+      <button onclick="nextPrompt()">
+        New Prompt ↻
+      </button>
+    </div>
+  </main>
+
+  <footer>AUX CLASH • VERSION 0.1</footer>
+
+  <script>
+    const prompts = [
+      "A song that makes you feel like the main character",
+      "A song for a late-night drive",
+      "A song with the best beat drop",
+      "A song that deserves more attention",
+      "A song that feels like summer",
+      "A song with an unforgettable intro",
+      "A song for the final scene of a movie",
+      "A song everyone knows",
+      "A song that sounds like a final boss theme",
+      "A song that gives you goosebumps",
+      "A song you never skip",
+      "A song that reminds you of your childhood",
+      "A song for a rainy night",
+      "A song with perfect production",
+      "A song for a fashion show",
+      "A song that feels like a dream",
+      "A song with the best guitar solo",
+      "A song that makes everyone dance",
+      "A song that sounds like outer space",
+      "A song nobody else knows"
+    ];
+
+    let remaining = prompts.slice(1);
+
+    function nextPrompt() {
+      if (remaining.length === 0) {
+        remaining = [...prompts];
+      }
+
+      const index = Math.floor(
+        Math.random() * remaining.length
+      );
+
+      document.getElementById("prompt").textContent =
+        remaining.splice(index, 1)[0];
+    }
+  </script>
+
+</body>
+</html>
