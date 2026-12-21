@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0c0c">
+  <title>Lobby · AUX CLASH</title>
+  <link rel="icon" href="aux-mascot.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="lobby.css">
+  <script src="motion.js" defer></script>
+  <script src="preferences.js" defer></script>
+  <script src="album-pool.js" defer></script>
+  <script src="profile.js" defer></script>
+  <script src="account.js" defer></script>
+  <script src="lobby.js" defer></script>
+  <script src="playback.js" defer></script>
+  <script src="ambience.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="lobby">
+    <div class="cover-wall" aria-hidden="true">
+      <div class="cover-reel"></div>
+    </div>
+    <div class="artwork" aria-hidden="true">
+      <div class="side left"><div class="hand"></div></div>
+      <div class="side right"><div class="hand"></div></div>
+    </div>
+
+    <div class="lobby-shell">
+      <header class="lobby-header">
+        <img src="wordmark.png" class="brand" alt="AUX CLASH" width="1536" height="1024">
+        <h1>Lobby</h1>
+        <a class="leave" href="index.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/>
+          </svg>
+          Leave lobby
+        </a>
+      </header>
+
+      <div class="lobby-grid" hidden>
+        <section class="players" aria-labelledby="players-title">
+          <div class="players-header">
+            <span class="group" aria-hidden="true"><span></span><span></span><span></span></span>
+            <h2 id="players-title">Players</h2>
+            <span class="capacity" aria-live="polite"></span>
+          </div>
+          <ol id="slots"></ol>
+        </section>
+
+        <section class="ticket" aria-labelledby="code-title">
+          <div class="ticket-top">
+            <div class="ticket-heading">
+              <h2 id="code-title">Lobby code</h2>
+              <span id="visibility-badge" aria-live="polite"></span>
+            </div>
+            <div class="code-line">
+              <output id="room" aria-labelledby="code-title"></output>
+              <button id="copy" aria-label="Copy lobby code" title="Copy lobby code">
+                <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="8" y="8" width="13" height="13" rx="3"/>
+                  <path d="M15.5 5v-.5A2.5 2.5 0 0 0 13 2H5a3 3 0 0 0-3 3v8a2.5 2.5 0 0 0 2.5 2.5H5"/>
+                </svg>
+              </button>
+              <span id="copy-status" role="status"></span>
+            </div>
+            <img class="ticket-mascot" src="aux-mascot.png" alt="" width="1254" height="1254">
+          </div>
+          <button id="copy-link" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>
+            </svg>
+            Copy invite link
+          </button>
+        </section>
+
+        <div class="lobby-options">
+          <button id="settings" type="button" aria-haspopup="dialog" aria-labelledby="settings-label" aria-describedby="settings-summary">
+            <span id="settings-label">
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 5h4m4 0h10M3 12h11m4 0h3M3 19h3m4 0h11"/>
+                <circle cx="9" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/>
+              </svg>
+              Lobby Settings
+              <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6"/>
+              </svg>
+            </span>
+            <span id="settings-summary" aria-live="polite" aria-atomic="true">
+              <span>Rounds <strong id="summary-rounds"></strong></span>
+              <span>Pick time <strong id="summary-pick"></strong></span>
+              <span>Clip length <strong id="summary-clip"></strong></span>
+            </span>
+          </button>
+          <button id="mode" type="button" disabled>
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5h8q4 0 5 5l1 6a2.5 2.5 0 0 1-4.3 2.3L15 15.5H9l-2.7 2.8A2.5 2.5 0 0 1 2 16l1-6q1-5 5-5Z"/>
+              <path d="M6 10.5h4m-2-2v4m7-1h.1m2.4-2h.1"/>
+            </svg>
+            Mode
+            <small>Coming soon</small>
+          </button>
+        </div>
+        <button id="start" class="action" hidden>Start Round</button>
+        <p id="waiting" hidden>Waiting for the host…</p>
+      </div>
+      <p class="lobby-error" role="alert" hidden></p>
+    </div>
+  <section id="game" aria-labelledby="title" hidden>
+    <div class="turntable" aria-hidden="true">
+      <canvas></canvas>
+      <img class="mascot" src="aux-mascot.png" alt="">
+    </div>
+    <h2 id="title"></h2>
+    <div id="series-bar" hidden>
+      <button id="round-view" type="button">Round</button>
+      <button id="total-view" type="button">Overall</button>
+      <time id="next-countdown"></time>
+    </div>
+    <p id="status" aria-live="polite"></p>
+    <section id="vote" hidden aria-label="Prompt vote">
+      <div class="countdown">
+        <progress id="time-left" max="15000" aria-label="Voting time remaining"></progress>
+        <time id="vote-clock"></time>
+      </div>
+      <div class="choices">
+        <button id="keep" class="action" aria-pressed="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+          Keep <span>0</span>
+        </button>
+        <button id="skip" class="action secondary" aria-pressed="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg>
+          Skip <span>0</span>
+        </button>
+      </div>
+      <p id="threshold" aria-live="polite"></p>
+    </section>
+    <section id="round" hidden>
+      <div class="pick-meta">
+        <span id="pick-count" aria-live="polite"></span>
+        <time id="clock"></time>
+      </div>
+      <div id="picker">
+        <form id="search" role="search" aria-label="YouTube music">
+          <input id="query" type="search" aria-label="Song, artist or lyrics" placeholder="Song, artist or lyrics" autocomplete="off" maxlength="100" enterkeyhint="search">
+          <button type="submit" aria-label="Search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/>
+              <path d="m15.5 15.5 5 5"/>
+            </svg>
+            <span>Search</span>
+          </button>
+        </form>
+        <div id="feedback" role="status"></div>
+        <div id="results"></div>
+        <button id="back-player" class="player-option" hidden>Back to player</button>
+      </div>
+      <div id="listening" hidden>
+        <div id="clip-header" hidden>
+          <div>
+            <strong id="clip-title"></strong>
+            <small id="clip-artist"></small>
+          </div>
+          <button id="change-song" class="player-option">Change song</button>
+        </div>
+        <div id="player-note" role="status"></div>
+        <div id="player"></div>
+        <div class="playback-actions">
+          <button id="replay" class="player-option" hidden>▶ Play clip</button>
+          <button id="pause-video" class="player-option" type="button" hidden>Pause</button>
+          <button id="reload-video" class="player-option" hidden>Reload player</button>
+        </div>
+        <a id="watch" target="_blank" rel="noopener noreferrer" hidden>Watch on YouTube ↗</a>
+        <button id="versions" class="player-option" hidden>Choose another YouTube video</button>
+        <section id="clip-editor" aria-label="Select a clip" hidden>
+          <div class="clip-times">
+            <label for="clip-start">Your clip <span id="clip-length"></span></label>
+            <output id="clip-range" for="clip-start"></output>
+          </div>
+          <div id="clip-timeline">
+            <div class="clip-track">
+              <div class="clip-window" aria-hidden="true"></div>
+              <div id="clip-playhead" aria-hidden="true" hidden></div>
+              <input id="clip-start" type="range" min="0" max="0" value="0" step="1" aria-label="Clip start">
+            </div>
+            <div id="clip-scale" aria-hidden="true"></div>
+          </div>
+          <label id="manual-start" hidden>Start (sec) <input type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+          <button id="lock-pick" class="action">Lock in song</button>
+        </section>
+        <section id="rating" aria-labelledby="rate-title">
+          <strong id="current-pick" hidden></strong>
+          <h3 id="rate-title"></h3>
+          <div id="stars" role="group" aria-label="Rate this song"></div>
+          <div id="rating-progress" role="status"></div>
+        </section>
+      </div>
+    </section>
+    <div id="standings" hidden>
+      <p id="result-prompt"></p>
+      <ol id="podium" aria-label="Podium"></ol>
+      <ol id="score-list" aria-label="Final scores"></ol>
+      <section id="winner-song" aria-labelledby="winner-pick" hidden>
+        <div class="encore-meta">
+          <strong id="winner-pick"></strong>
+          <span id="winner-score"></span>
+        </div>
+      </section>
+    </div>
+    <template id="result-entry">
+      <li>
+        <div class="record-sleeve">
+          <svg class="record-sparks" viewBox="0 0 200 100" aria-hidden="true">
+            <path d="M12 24Q14 40 24 41Q14 43 12 58Q10 43 0 41Q10 40 12 24M175 0Q176 11 184 12Q176 13 175 24Q174 13 166 12Q174 11 175 0"/>
+            <path d="M182 38Q184 60 200 62Q184 64 182 86Q180 64 164 62Q180 60 182 38"/>
+          </svg>
+        </div>
+        <div class="result-info">
+          <div class="result-player"><b></b><small>You</small></div>
+          <span class="result-track"></span>
+          <span class="result-artist"></span>
+        </div>
+        <strong class="result-score"></strong>
+        <span class="place"></span>
+      </li>
+    </template>
+    <div class="round-actions">
+      <div id="encore-vote" hidden>
+        <button id="play-best" class="action" type="button" aria-pressed="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg>
+          Play best song <span aria-live="polite"></span>
+        </button>
+        <time id="encore-countdown"></time>
+      </div>
+      <button id="next" class="action" hidden>Start Round</button>
+      <button id="skip-results" class="action secondary" type="button" aria-pressed="false" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg>
+        Skip <span aria-live="polite"></span>
+      </button>
+      <button class="close">Back to lobby</button>
+    </div>
+  </section>
+  </main>
+
+  <div id="round-wipe" hidden aria-hidden="true">
+    <div class="wipe-record">
+      <img src="aux-mascot.png" alt="">
+    </div>
+  </div>
+
+  <dialog id="player-profile" aria-labelledby="view-name">
+    <button class="view-photo" type="button" aria-label="Enlarge profile picture" aria-expanded="false">
+      <img alt="">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
+      </svg>
+    </button>
+    <div class="view-details">
+      <h2 id="view-name"></h2>
+      <div id="view-account"></div>
+      <dl class="career-stats" aria-label="Lifetime stats" hidden></dl>
+      <h3>Unlocked titles</h3>
+      <div id="view-titles"></div>
+    </div>
+    <form method="dialog"><button class="close">Close</button></form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">Lobby Settings</h2>
+    <div class="lobby-setting">
+      <label for="visibility">Lobby visibility</label>
+      <select id="visibility" aria-describedby="visibility-hint">
+        <option value="private" selected>Private</option>
+        <option value="public">Public</option>
+      </select>
+    </div>
+    <p id="visibility-hint"></p>
+    <fieldset id="round-settings">
+      <legend>Rounds per game</legend>
+      <div id="round-presets">
+        <button type="button">3</button><button type="button">5</button>
+        <button type="button">10</button><button type="button">15</button>
+        <button type="button">20</button><button type="button">30</button>
+      </div>
+      <label>Custom (1–999) <input id="round-count" type="number" inputmode="numeric" min="1" max="999" required value="5"></label>
+    </fieldset>
+    <div class="lobby-setting">
+      <label for="pick-duration">Time to pick a song</label>
+      <select id="pick-duration">
+        <option value="15">0:15</option>
+        <option value="30">0:30</option>
+        <option value="45">0:45</option>
+        <option value="60">1:00</option>
+        <option value="90" selected>1:30</option>
+        <option value="120">2:00</option>
+        <option value="150">2:30</option>
+        <option value="180">3:00</option>
+        <option value="240">4:00</option>
+        <option value="300">5:00</option>
+      </select>
+    </div>
+    <div class="lobby-setting">
+      <label for="clip-duration">Song clip length</label>
+      <select id="clip-duration">
+        <option value="5">0:05</option>
+        <option value="10">0:10</option>
+        <option value="15">0:15</option>
+        <option value="20">0:20</option>
+        <option value="30" selected>0:30</option>
+        <option value="45">0:45</option>
+        <option value="60">1:00</option>
+        <option value="90">1:30</option>
+        <option value="120">2:00</option>
+      </select>
+    </div>
+    <div class="lobby-setting">
+      <label for="anonymous-picks">Anonymous picks</label>
+      <select id="anonymous-picks">
+        <option value="off">Off</option>
+        <option value="on">On</option>
+      </select>
+    </div>
+    <p id="duration-hint"></p>
+    <form method="dialog"><button class="action secondary">Back to lobby</button></form>
+  </dialog>
+  <dialog id="name-dialog" aria-labelledby="name-title">
+    <form id="name-form">
+      <h2 id="name-title"><label for="player-name">Your name</label></h2>
+      <input id="player-name" maxlength="20" required pattern=".*\S.*" autocomplete="nickname" spellcheck="false" autofocus>
+      <button class="action">Continue</button>
+    </form>
+    <a class="close" href="index.html">Leave lobby</a>
+  </dialog>
+</body>
+</html>
