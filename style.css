@@ -18,7 +18,9 @@ body {
 main {
   display: grid;
   place-items: center;
-  min-height: 100svh;
+  /* Fill the visible screen when mobile browser controls collapse after sign-in. */
+  min-height: 100vh;
+  min-height: 100dvh;
   padding: 28px 0;
   background:
     radial-gradient(ellipse 42% 72% at 54% 51%, #2c204760, transparent),
