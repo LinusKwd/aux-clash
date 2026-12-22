@@ -11,7 +11,7 @@ const { promptCatalog, botPick, botClipStart, samples } = vm.runInNewContext(
 
 test('every prompt has a full rotation of distinct, playable bot suggestions', () => {
   for (const [prompt, tags, , titles] of promptCatalog) {
-    assert.ok(titles.length >= 3, prompt);
+    assert.ok(titles.length >= 5, prompt);
     const series = {};
     const picks = titles.map(() => botPick(prompt, [], series));
     assert.deepEqual(new Set(picks.map(song => song.title)), new Set(titles), prompt);
@@ -29,12 +29,24 @@ test('every prompt has a full rotation of distinct, playable bot suggestions', (
   }
 });
 
+test('a fresh game remembers the rotation for each prompt in the same browser', () => {
+  const history = new Map();
+  const store = { getItem: key => history.get(key), setItem: (key, value) => history.set(key, value) };
+  assert.equal(promptCatalog.find(([prompt]) => prompt === 'The greatest song of all time')[3].length, 10);
+  for (const [prompt, , , titles] of promptCatalog) {
+    const ids = titles.map(() => botPick(prompt, [], {}, store).id);
+    assert.equal(new Set(ids).size, titles.length, prompt);
+    assert.notEqual(botPick(prompt, [], {}, store).id, ids.at(-1), prompt);
+  }
+});
+
 test('the bot avoids player picks, alternate uploads and recently played artists', () => {
   const prompt = 'A song for a late-night drive';
   const series = { botHistory: ['34Na4j8AVgA'] }; // Starboy by The Weeknd
   const songs = [
     { id: 'alternate', title: 'Kavinsky - Nightcall (Lyrics)', artist: 'Lyrics' },
-    { id: 'dX3k_QDnzHE' }
+    { id: 'dX3k_QDnzHE' },
+    { id: '8GW6sLrK40k' }
   ];
   assert.equal(botPick(prompt, songs, series).title, 'Butterfly Effect');
   assert.equal(botPick(prompt, songs, series).title, 'Blinding Lights');

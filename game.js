@@ -1,157 +1,159 @@
 // Prompt, rating tags, Impostor clues, and suggested recordings in order of fit.
 const promptCatalog = [
   ["A song that makes you feel like the main character", 'confidence epic drive', 'spotlight swagger confidence entrance cinematic',
-    ["Starboy", "Bitter Sweet Symphony", "Lose Yourself", "Don't Stop Me Now"] ],
+    ["Starboy", "Bitter Sweet Symphony", "Lose Yourself", "Don't Stop Me Now", "Viva La Vida"] ],
   ["A song for a late-night drive", 'night drive synth', 'headlights neon midnight highway solitude',
-    ["Nightcall", "Blinding Lights", "Midnight City", "Butterfly Effect"] ],
+    ["Nightcall", "Blinding Lights", "Midnight City", "Butterfly Effect", "Resonance"] ],
   ["A song with the best beat drop", 'drop energy electronic', 'impact bass suspense release adrenaline',
-    ["Animals", "Don't Let Me Down", "Clarity", "This Is What You Came For"] ],
+    ["Animals", "Don't Let Me Down", "Clarity", "This Is What You Came For", "Faded"] ],
   ["A song that deserves more attention", 'hidden dreamy melody', 'discovery underrated treasure overlooked spotlight',
-    ["Fire for You", "On Hold", "Sad Machine", "A Moment Apart"] ],
+    ["Fire for You", "On Hold", "Sad Machine", "A Moment Apart", "Show Me How"] ],
   ["A song that feels like summer", 'summer sunny dance', 'sunshine heat beach freedom golden',
     ["Calma", "Despacito", "Sunflower", "Espresso", "Wildberry Lillet"] ],
   ["A song with an unforgettable intro", 'intro iconic groove', 'opening anticipation signature instant buildup',
-    ["Billie Jean", "Sweet Child O' Mine", "Thunderstruck", "In the End"] ],
+    ["Billie Jean", "Sweet Child O' Mine", "Thunderstruck", "In the End", "Take On Me"] ],
   ["A song for the final scene of a movie", 'cinematic farewell epic', 'credits closure farewell cinematic ending',
-    ["See You Again", "Bitter Sweet Symphony", "Fix You", "The Scientist"] ],
+    ["See You Again", "Bitter Sweet Symphony", "Fix You", "The Scientist", "Pompeii"] ],
   ["A song everyone knows", 'famous iconic singalong', 'anthem familiar crowd chorus iconic',
-    ["Bohemian Rhapsody", "Shape of You", "I Want It That Way", "Take On Me"] ],
+    ["Bohemian Rhapsody", "Shape of You", "I Want It That Way", "Take On Me", "Billie Jean"] ],
   ["A song that sounds like a final boss theme", 'battle dark epic', 'battle danger power epic tension',
-    ["O Fortuna", "Genesis", "No Time for Caution", "Welcome To The Jungle"] ],
+    ["O Fortuna", "Genesis", "No Time for Caution", "Welcome To The Jungle", "Radioactive"] ],
   ["A song that gives you goosebumps", 'emotional epic cinematic', 'chills emotion shivers intensity haunting',
-    ["Fix You", "I Will Always Love You", "A Sky Full Of Stars", "Chandelier"] ],
+    ["Fix You", "I Will Always Love You", "A Sky Full Of Stars", "Chandelier", "Cornfield Chase"] ],
   ["A song you never skip", 'catchy famous groove', 'replay favorite addictive timeless catchy',
-    ["Blinding Lights", "Uptown Funk", "Levitating", "Counting Stars"] ],
+    ["Blinding Lights", "Uptown Funk", "Levitating", "Counting Stars", "Starboy"] ],
   ["A song that reminds you of your childhood", 'nostalgia playful famous', 'nostalgia playful memories carefree playground',
-    ["Stressed Out", "All Star", "Upside Down", "What Makes You Beautiful"] ],
+    ["Stressed Out", "All Star", "Upside Down", "What Makes You Beautiful", "I Want It That Way"] ],
   ["A song for a rainy night", 'sad night quiet', 'window melancholy storm quiet midnight',
-    ["lovely", "Apocalypse", "The Scientist", "Someone Like You"] ],
+    ["lovely", "Apocalypse", "The Scientist", "Someone Like You", "Space Song"] ],
   ["A song with perfect production", 'polished synth groove', 'layers clarity detail polished balance',
-    ["Starboy", "Harder Better Faster Stronger", "Blinding Lights", "Billie Jean"] ],
+    ["Starboy", "Harder Better Faster Stronger", "Blinding Lights", "Billie Jean", "Resonance"] ],
   ["A song for a fashion show", 'style groove confidence', 'runway glamour confidence rhythm elegance',
-    ["Starboy", "Levitating", "Worth It", "Don't Start Now"] ],
+    ["Starboy", "Levitating", "Worth It", "Don't Start Now", "Espresso"] ],
   ["A song that feels like a dream", 'dreamy floating quiet', 'floating surreal hazy sleep soft',
-    ["Space Song", "Show Me How", "Resonance", "Apocalypse"] ],
+    ["Space Song", "Show Me How", "Resonance", "Apocalypse", "A Moment Apart"] ],
   ["A song with the best guitar solo", 'guitar rock solo', 'strings rock spotlight electric virtuoso',
-    ["November Rain", "Sweet Child O' Mine", "Bohemian Rhapsody"] ],
+    ["November Rain", "Sweet Child O' Mine", "Bohemian Rhapsody", "Thunderstruck", "Welcome To The Jungle"] ],
   ["A song that makes everyone dance", 'dance groove party', 'groove party movement rhythm energy',
-    ["Uptown Funk", "On The Floor", "Party Rock Anthem", "Shut Up and Dance"] ],
+    ["Uptown Funk", "On The Floor", "Party Rock Anthem", "Shut Up and Dance", "Levitating"] ],
   ["A song that sounds like outer space", 'space synth floating', 'cosmic floating distant synth mystery',
-    ["Space Song", "Cornfield Chase", "Major Tom (Völlig losgelöst)", "Resonance"] ],
+    ["Space Song", "Cornfield Chase", "Major Tom (Völlig losgelöst)", "Resonance", "A Moment Apart"] ],
   ["A song nobody else knows", 'hidden electronic dark', 'secret underground discovery obscure hidden',
-    ["We Can Make The World Stop", "Fire for You", "Sad Machine", "On Hold"] ],
+    ["We Can Make The World Stop", "Fire for You", "Sad Machine", "On Hold", "Resonance"] ],
 
   ["A song that makes all hearts weak", 'love tender emotional', 'tender warmth romance vulnerability soft',
-    ["All of Me", "Perfect", "Just The Way You Are", "Yellow"] ],
+    ["All of Me", "Perfect", "Just The Way You Are", "Yellow", "A Thousand Years"] ],
   ["A song to send your crush instead of confessing", 'crush love soft', 'secret butterflies message shy longing',
-    ["Just The Way You Are", "What Makes You Beautiful", "Luther", "Yellow"] ],
+    ["Just The Way You Are", "What Makes You Beautiful", "Luther", "Yellow", "Sunflower"] ],
   ["A song for when your best friend starts feeling like more", 'crush tender warm', 'trust familiar butterflies confusion closeness',
-    ["Birds of a Feather", "Luther", "Thinking Out Loud", "Sunflower"] ],
+    ["Birds of a Feather", "Luther", "Thinking Out Loud", "Sunflower", "Just The Way You Are"] ],
   ["A song for the walk home after a perfect first date", 'warm love sunny', 'glow evening butterflies footsteps hopeful',
-    ["Levitating", "Sunflower", "Espresso", "Love Me Like You Do"] ],
+    ["Levitating", "Sunflower", "Espresso", "Love Me Like You Do", "Luther"] ],
   ["A song for the seconds before your first kiss", 'tender crush quiet', 'breath tension butterflies anticipation silence',
-    ["Love Me Like You Do", "A Thousand Years", "Perfect", "Luther"] ],
+    ["Love Me Like You Do", "A Thousand Years", "Perfect", "Luther", "Thinking Out Loud"] ],
   ["A song for sharing earbuds on the last bus home", 'soft night dreamy', 'headphones closeness night journey quiet',
-    ["Show Me How", "Luther", "Apocalypse", "Birds of a Feather"] ],
+    ["Show Me How", "Luther", "Apocalypse", "Birds of a Feather", "Space Song"] ],
   ["A song for when they finally say it back", 'love joy warm', 'relief mutual joy affection finally',
-    ["Birds of a Feather", "All of Me", "Love Me Like You Do", "Just The Way You Are"] ],
+    ["Birds of a Feather", "All of Me", "Love Me Like You Do", "Just The Way You Are", "Yellow"] ],
   ["A song for dancing in the kitchen at midnight", 'groove love dance', 'domestic playful groove night spontaneous',
-    ["Thinking Out Loud", "Sugar", "Shut Up and Dance", "Levitating"] ],
+    ["Thinking Out Loud", "Sugar", "Shut Up and Dance", "Levitating", "Uptown Funk"] ],
   ["A song for your first road trip together", 'drive summer joy', 'journey freedom adventure sunshine romance',
-    ["Wake Me Up", "Castle On The Hill", "Calma", "Sunflower"] ],
+    ["Wake Me Up", "Castle On The Hill", "Calma", "Sunflower", "Shut Up and Dance"] ],
   ["A song for the first hug after months apart", 'reunion love emotional', 'reunion warmth relief distance embrace',
-    ["See You Again", "A Thousand Years", "Fix You", "All of Me"] ],
+    ["See You Again", "A Thousand Years", "Fix You", "All of Me", "Dusk Till Dawn"] ],
   ["A song for your first dance at your wedding", 'wedding love tender', 'promise forever slow celebration romance',
-    ["Perfect", "Thinking Out Loud", "A Thousand Years", "All of Me"] ],
+    ["Perfect", "Thinking Out Loud", "A Thousand Years", "All of Me", "I Will Always Love You"] ],
   ["A song for growing old together", 'loyal love tender', 'forever time loyalty memories devotion',
-    ["Thinking Out Loud", "A Thousand Years", "Birds of a Feather", "Perfect"] ],
+    ["Thinking Out Loud", "A Thousand Years", "Birds of a Feather", "Perfect", "Yellow"] ],
   ["A song for falling in love on the last day of vacation", 'summer love farewell', 'sunset fleeting goodbye summer bittersweet',
-    ["Calma", "Closer", "Bailando", "Sunflower"] ],
+    ["Calma", "Closer", "Bailando", "Sunflower", "Show Me How"] ],
   ["A song for loving someone who lives an ocean away", 'distance longing love', 'distance longing horizon separation patience',
-    ["Hello", "Dusk Till Dawn", "I Want It That Way", "Thinking Out Loud"] ],
+    ["Hello", "Dusk Till Dawn", "I Want It That Way", "Thinking Out Loud", "See You Again"] ],
   ["A song for when everyone thinks you’re dating", 'crush playful groove', 'rumors chemistry playful denial friendship',
-    ["What Do You Mean?", "Closer", "What Makes You Beautiful", "Shape of You"] ],
+    ["What Do You Mean?", "Closer", "What Makes You Beautiful", "Shape of You", "Sunflower"] ],
   ["A song for when they call you just a friend", 'longing sad crush', 'rejection longing friendship disappointment unrequited',
-    ["Treat You Better", "The Less I Know The Better", "Let Her Go", "Show Me How"] ],
+    ["Treat You Better", "The Less I Know The Better", "Let Her Go", "Show Me How", "We Don't Talk Anymore"] ],
   ["A song for a breakup when you never officially dated", 'heartbreak sad longing', 'undefined heartbreak almost loss confusion',
-    ["We Don't Talk Anymore", "On Hold", "Somebody That I Used To Know", "Let Her Go"] ],
+    ["We Don't Talk Anymore", "On Hold", "Somebody That I Used To Know", "Let Her Go", "The Scientist"] ],
   ["A song for the silence after your first big fight", 'sad regret quiet', 'tension regret distance conflict quiet',
-    ["The Scientist", "Hello", "We Don't Talk Anymore", "lovely"] ],
+    ["The Scientist", "Hello", "We Don't Talk Anymore", "lovely", "Sorry"] ],
   ["A song that says sorry better than a text could", 'regret heartbreak longing', 'apology regret healing forgiveness vulnerability',
-    ["Sorry", "The Scientist", "Hello", "Save Your Tears"] ],
+    ["Sorry", "The Scientist", "Hello", "Save Your Tears", "Let Her Go"] ],
   ["A song for when you both know it’s the last goodbye", 'farewell heartbreak emotional', 'ending closure farewell acceptance sadness',
-    ["Someone Like You", "I Will Always Love You", "Let Her Go", "See You Again"] ],
+    ["Someone Like You", "I Will Always Love You", "Let Her Go", "See You Again", "The Scientist"] ],
   ["A song for seeing your ex with someone new", 'heartbreak jealousy dance', 'jealousy replacement heartbreak unexpected awkward',
-    ["The Less I Know The Better", "Someone Like You", "Save Your Tears", "We Don't Talk Anymore"] ],
+    ["The Less I Know The Better", "Someone Like You", "Save Your Tears", "We Don't Talk Anymore", "New Rules"] ],
   ["A song for typing out a message and deleting it", 'longing quiet regret', 'hesitation silence doubt unsent longing',
-    ["We Don't Talk Anymore", "Hello", "On Hold", "Show Me How"] ],
+    ["We Don't Talk Anymore", "Hello", "On Hold", "Show Me How", "Let Her Go"] ],
   ["A song for finding an old photo of you two", 'nostalgia longing sad', 'nostalgia memories past faded bittersweet',
-    ["Let Her Go", "Somebody That I Used To Know", "As It Was", "The Scientist"] ],
+    ["Let Her Go", "Somebody That I Used To Know", "As It Was", "The Scientist", "Castle On The Hill"] ],
   ["A song for when your ex texts you at 2 a.m.", 'night heartbreak regret', 'temptation midnight history confusion unexpected',
-    ["New Rules", "The Hills", "Closer", "We Don't Talk Anymore"] ],
+    ["New Rules", "The Hills", "Closer", "We Don't Talk Anymore", "Save Your Tears"] ],
   ["A song for the day you realize you’re finally over them", 'movingon confidence dance', 'freedom healing confidence release independence',
-    ["Don't Start Now", "New Rules", "Shake It Off", "Dog Days Are Over"] ],
+    ["Don't Start Now", "New Rules", "Shake It Off", "Dog Days Are Over", "Roar"] ],
 
   ["A song for walking out into a sold-out stadium", 'stadium epic energy', 'entrance crowd roar spotlight adrenaline',
-    ["Thunderstruck", "Welcome To The Jungle", "Lose Yourself", "Believer"] ],
+    ["Thunderstruck", "Welcome To The Jungle", "Lose Yourself", "Believer", "We Are The Champions"] ],
   ["A song for the last penalty in a World Cup final", 'tension battle focus', 'pressure silence focus tension decisive',
-    ["Lose Yourself", "In The Air Tonight", "No Time for Caution", "O Fortuna"] ],
+    ["Lose Yourself", "In The Air Tonight", "No Time for Caution", "O Fortuna", "Whatever It Takes"] ],
   ["A song for scoring the winner in stoppage time", 'victory stadium joy', 'victory celebration dramatic triumph crowd',
-    ["We Are The Champions", "Waka Waka", "On Top Of The World", "Don't Stop Me Now"] ],
+    ["We Are The Champions", "Waka Waka", "On Top Of The World", "Don't Stop Me Now", "Thunderstruck"] ],
   ["A song for a comeback when everyone counted you out", 'comeback confidence battle', 'resilience redemption strength triumph defiance',
-    ["Whatever It Takes", "Believer", "Roar", "Lose Yourself"] ],
+    ["Whatever It Takes", "Believer", "Roar", "Lose Yourself", "We Are The Champions"] ],
   ["A song for the final lap with your rival right behind you", 'speed tension drive', 'speed pursuit pressure focus engines',
-    ["Sandstorm", "Don't Stop Me Now", "Thunderstruck", "Harder Better Faster Stronger"] ],
+    ["Sandstorm", "Don't Stop Me Now", "Thunderstruck", "Harder Better Faster Stronger", "Blinding Lights"] ],
   ["A song for landing a trick after 100 failed attempts", 'victory energy comeback', 'persistence victory relief practice breakthrough',
-    ["On Top Of The World", "Whatever It Takes", "Don't Stop Me Now", "Dog Days Are Over"] ],
+    ["On Top Of The World", "Whatever It Takes", "Don't Stop Me Now", "Dog Days Are Over", "Believer"] ],
   ["A song for the moment the roller coaster drops", 'drop speed energy', 'gravity scream thrill adrenaline falling',
-    ["Animals", "Sandstorm", "Don't Let Me Down", "Clarity"] ],
+    ["Animals", "Sandstorm", "Don't Let Me Down", "Clarity", "This Is What You Came For"] ],
   ["A song for breaking through the clouds at sunrise", 'uplifting floating epic', 'light soaring hope golden freedom',
-    ["A Sky Full Of Stars", "Paradise", "A Moment Apart", "Here Comes The Sun"] ],
+    ["A Sky Full Of Stars", "Paradise", "A Moment Apart", "Here Comes The Sun", "Cornfield Chase"] ],
   ["A song for coming out of a tunnel into neon city lights", 'synth night drive', 'neon speed skyline electric night',
-    ["Midnight City", "Blinding Lights", "Nightcall", "Resonance"] ],
+    ["Midnight City", "Blinding Lights", "Nightcall", "Resonance", "Starboy"] ],
   ["A song for the first glimpse of the ocean on a road trip", 'summer drive sunny', 'horizon blue freedom breeze arrival',
-    ["Calma", "Here Comes The Sun", "Wake Me Up", "Paradise"] ],
+    ["Calma", "Here Comes The Sun", "Wake Me Up", "Paradise", "Sunflower"] ],
   ["A song for watching lightning from a hotel balcony", 'dark night cinematic', 'storm distant thunder dramatic night',
-    ["In The Air Tonight", "Thunder", "The Hills", "Nightcall"] ],
+    ["In The Air Tonight", "Thunder", "The Hills", "Nightcall", "No Time for Caution"] ],
   ["A song for seeing the northern lights for the first time", 'dreamy space cinematic', 'wonder colors sky magic glowing',
-    ["A Moment Apart", "Cornfield Chase", "A Sky Full Of Stars", "Space Song"] ],
+    ["A Moment Apart", "Cornfield Chase", "A Sky Full Of Stars", "Space Song", "Paradise"] ],
   ["A song for floating alone above Earth", 'floating space quiet', 'weightless silence isolation orbit distance',
-    ["Major Tom (Völlig losgelöst)", "Space Song", "Cornfield Chase", "Resonance"] ],
+    ["Major Tom (Völlig losgelöst)", "Space Song", "Cornfield Chase", "Resonance", "Show Me How"] ],
   ["A song for the moment a spaceship enters a black hole", 'space dark tension', 'gravity darkness unknown danger distortion',
-    ["No Time for Caution", "Genesis", "Cornfield Chase", "O Fortuna"] ],
+    ["No Time for Caution", "Genesis", "Cornfield Chase", "O Fortuna", "In The Air Tonight"] ],
   ["A song for a villain taking the throne", 'power dark epic', 'power darkness crown sinister triumph',
-    ["O Fortuna", "Genesis", "Dark Horse", "Another One Bites the Dust"] ],
+    ["O Fortuna", "Genesis", "Dark Horse", "Another One Bites the Dust", "The Hills"] ],
   ["A song for when the hero switches sides", 'dark battle cinematic', 'betrayal twist conflict darkness transformation',
-    ["Heathens", "Bring Me To Life", "Radioactive", "The Hills"] ],
+    ["Heathens", "Bring Me To Life", "Radioactive", "The Hills", "Genesis"] ],
   ["A song for a slow-motion walk away from an explosion", 'confidence power rock', 'swagger fire cinematic chaos confidence',
-    ["Back In Black", "Another One Bites the Dust", "Starboy", "Gangsta's Paradise"] ],
+    ["Back In Black", "Another One Bites the Dust", "Starboy", "Gangsta's Paradise", "Believer"] ],
   ["A song for a rooftop chase through a city at night", 'speed night tension', 'pursuit speed danger skyline adrenaline',
-    ["Sandstorm", "Blinding Lights", "We Can Make The World Stop", "Genesis"] ],
+    ["Sandstorm", "Blinding Lights", "We Can Make The World Stop", "Genesis", "Nightcall"] ],
   ["A song for a dance battle you got dragged into", 'groove dance party', 'challenge groove competition spontaneous rhythm',
-    ["Billie Jean", "Uptown Funk", "Party Rock Anthem", "Harder Better Faster Stronger"] ],
+    ["Billie Jean", "Uptown Funk", "Party Rock Anthem", "Harder Better Faster Stronger", "Shut Up and Dance"] ],
   ["A song for when the power comes back on at a concert", 'energy drop stadium', 'return energy crowd lights release',
-    ["Thunderstruck", "A Sky Full Of Stars", "Animals", "Smells Like Teen Spirit"] ],
+    ["Thunderstruck", "A Sky Full Of Stars", "Animals", "Smells Like Teen Spirit", "Party Rock Anthem"] ],
   ["A song for 50,000 fans to sing without the artist", 'singalong famous stadium', 'chorus unity voices crowd anthem',
-    ["Viva La Vida", "Bohemian Rhapsody", "I Want It That Way", "Don't Stop Believin'"] ],
+    ["Viva La Vida", "Bohemian Rhapsody", "I Want It That Way", "Don't Stop Believin'", "We Are The Champions"] ],
   ["A song for the first fireworks of the new year", 'joy epic party', 'celebration midnight sparks countdown beginnings',
-    ["A Sky Full Of Stars", "I Gotta Feeling", "We Are Young", "On Top Of The World"] ],
+    ["A Sky Full Of Stars", "I Gotta Feeling", "We Are Young", "On Top Of The World", "Viva La Vida"] ],
   ["A song for when the whole squad gets back together", 'reunion party joy', 'reunion friendship joy chaos familiar',
-    ["I Gotta Feeling", "We Are Young", "Castle On The Hill", "See You Again"] ],
+    ["I Gotta Feeling", "We Are Young", "Castle On The Hill", "See You Again", "Party Rock Anthem"] ],
   ["A song for a summer montage filmed on an old camcorder", 'summer nostalgia sunny', 'nostalgia sunshine vintage memories carefree',
-    ["Castle On The Hill", "Wake Me Up", "Upside Down", "Calma"] ],
+    ["Castle On The Hill", "Wake Me Up", "Upside Down", "Calma", "Here Comes The Sun"] ],
   ["A song for the last night before everyone moves away", 'farewell nostalgia friendship', 'farewell friendship bittersweet memories change',
-    ["See You Again", "Castle On The Hill", "We Are Young", "As It Was"] ],
+    ["See You Again", "Castle On The Hill", "We Are Young", "As It Was", "Wake Me Up"] ],
   ["A song for walking out of school for the last time", 'freedom nostalgia victory', 'freedom ending youth nostalgia relief',
-    ["Dog Days Are Over", "Wake Me Up", "Castle On The Hill", "Don't Stop Me Now"] ],
+    ["Dog Days Are Over", "Wake Me Up", "Castle On The Hill", "Don't Stop Me Now", "We Are Young"] ],
   ["A song for the first night in your own apartment", 'freedom sunny quiet', 'independence quiet freedom beginning solitude',
-    ["The Lazy Song", "Here Comes The Sun", "On Top Of The World", "Bitter Sweet Symphony"] ],
+    ["The Lazy Song", "Here Comes The Sun", "On Top Of The World", "Bitter Sweet Symphony", "As It Was"] ],
   ["A song for missing the last train with your best friend", 'friendship playful night', 'adventure laughter delay friendship midnight',
-    ["We Are Young", "Friesenjung", "Midnight City", "The Lazy Song"] ],
+    ["We Are Young", "Friesenjung", "Midnight City", "The Lazy Song", "I Gotta Feeling"] ],
   ["A song for the ride home after the best night of your life", 'drive night nostalgia', 'afterglow memories journey euphoria night',
-    ["Midnight City", "Resonance", "Blinding Lights", "We Are Young"] ],
+    ["Midnight City", "Resonance", "Blinding Lights", "We Are Young", "Nightcall"] ],
   ["A song for the last five minutes before the world ends", 'cinematic farewell emotional', 'countdown farewell urgency chaos acceptance',
-    ["Pompeii", "Apocalypse", "No Time for Caution", "I Will Always Love You"] ]
+    ["Pompeii", "Apocalypse", "No Time for Caution", "I Will Always Love You", "Fix You"] ],
+  ["The greatest song of all time", 'iconic famous epic', 'legend timeless classic masterpiece history',
+    ["Bohemian Rhapsody", "Billie Jean", "Lose Yourself", "Sweet Child O' Mine", "Smells Like Teen Spirit", "Viva La Vida", "I Will Always Love You", "In the End", "Blinding Lights", "Don't Stop Believin'"] ]
 ];
 const promptThemes = new Map(promptCatalog);
 const botSuggestions = new Map(promptCatalog.map(([prompt, , , titles]) => [prompt, titles]));
@@ -356,7 +358,7 @@ function botRating(themes, song) {
   return 3 + Math.min(2, matches.length);
 }
 
-function botPick(prompt, songs, series) {
+function botPick(prompt, songs, series, store) {
   const titles = botSuggestions.get(prompt);
   if (!titles) return null;
   const catalog = [...samples, ...botRecordings, ...reverseSongs];
@@ -365,10 +367,14 @@ function botPick(prompt, songs, series) {
   const available = pool.filter(song => !excluded.has(song.id));
   if (!available.length) return null;
 
-  // Keep the choice inside this prompt's pool, even after a long series.
+  // Keep a separate rotation per prompt across games on this device.
+  const key = 'aux-bot-history-' + prompt;
+  const history = (store?.getItem(key) || '').split(' ').filter(id => pool.some(song => song.id === id));
+  const leastRecent = Math.min(...available.map(song => history.indexOf(song.id)));
+  const rotation = available.filter(song => history.indexOf(song.id) === leastRecent);
   const used = series.botHistory ??= [];
-  const oldest = Math.min(...available.map(song => used.lastIndexOf(song.id)));
-  const fresh = available.filter(song => used.lastIndexOf(song.id) === oldest);
+  const oldest = Math.min(...rotation.map(song => used.lastIndexOf(song.id)));
+  const fresh = rotation.filter(song => used.lastIndexOf(song.id) === oldest);
   const recentArtists = used.slice(-2).map(id => catalog.find(song => song.id === id)?.artist);
   const varied = fresh.filter(song => !recentArtists.includes(song.artist));
   const choices = varied.length ? varied : fresh;
@@ -376,6 +382,7 @@ function botPick(prompt, songs, series) {
   const index = Math.floor(Math.random() ** 2 * choices.length);
   const pick = choices[index];
   used.push(pick.id);
+  store?.setItem(key, [...history.filter(id => id !== pick.id), pick.id].join(' '));
   return pick;
 }
 
@@ -386,6 +393,8 @@ function botClipStart(song, themes, seconds) {
     if (song.title === 'November Rain') return 255;
     if (song.title === "Sweet Child O' Mine") return Math.min(218, 300 - seconds);
     if (song.title === 'Bohemian Rhapsody') return 152;
+    if (song.title === 'Thunderstruck') return Math.min(187, 290 - seconds);
+    if (song.title === 'Welcome To The Jungle') return Math.min(190, 270 - seconds);
   }
   if (themes[0] === 'drop' && song.title === 'Animals') return seconds > 60 ? 55 : 72;
   if (song.title === 'Cornfield Chase') return Math.min(song.cue, 125 - seconds);
@@ -886,7 +895,7 @@ function updateCount() {
     if (round.track) addBotPrompt(songs, owner);
     else {
       const themes = promptThemes.get(round.prompt)?.split(' ') ?? [];
-      const pick = botPick(round.prompt, songs, round.series);
+      const pick = botPick(round.prompt, songs, round.series, localStorage);
       for (const song of songs) song.score = botRating(themes, song);
       if (pick) {
         const { id, artist, title } = pick;
@@ -950,7 +959,7 @@ function previewSong(song) {
   picker.hidden = rating.hidden = true;
   listening.hidden = clipHeader.hidden = clipEditor.hidden = false;
   setupTimeline(song.duration);
-  playback.show(draft, { clipSeconds: round.clipSeconds, onDuration: setupTimeline });
+  playback.show(draft, { clipSeconds: round.clipSeconds, onDuration: setupTimeline, onFromHere: setClipStart });
   document.querySelector('#change-song').focus({ preventScroll: true });
 }
 

@@ -1114,9 +1114,17 @@
 #change-song { flex: none; width: auto; padding-inline: 12px; color: var(--purple) }
 #change-song:focus-visible { outline-offset: 2px }
 #clip-header:not([hidden]) ~ #player iframe {
+  pointer-events: auto;
   max-width: min(100%, max(356px, 50svh));
   margin-inline: auto;
 }
+#play-from-here {
+  flex-basis: 100%;
+  border: 1px solid var(--purple);
+  color: var(--paper);
+}
+#play-from-here .media-icon { color: var(--purple); stroke: none; fill: currentColor }
+#play-from-here:active { background: #c09aff40 }
 #clip-editor { margin-top: 12px }
 .clip-times { font-size: 15px; font-weight: 700; gap: 6px }
 .clip-times label { display: flex; align-items: center; gap: 8px }

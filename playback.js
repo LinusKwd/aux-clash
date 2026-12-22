@@ -51,6 +51,7 @@ function createPlayback(container) {
   const versions = document.querySelector('#versions');
   const replay = document.querySelector('#replay');
   const pause = document.querySelector('#pause-video');
+  const fromHere = document.querySelector('#play-from-here');
   const playhead = document.querySelector('#clip-playhead');
   const reload = document.querySelector('#reload-video');
   const watch = document.querySelector('#watch');
@@ -59,6 +60,7 @@ function createPlayback(container) {
   const standardHost = 'https://www.youtube.com';
   let clipSeconds;
   let onDuration;
+  let onFromHere;
   let previewTimer;
   let clipRequested;
   let youtube;
@@ -97,12 +99,13 @@ function createPlayback(container) {
     previous?.destroy();
     container.replaceChildren();
     note.textContent = '';
-    for (const action of [versions, replay, pause, playhead, reload, watch]) action.hidden = true;
+    for (const action of [versions, replay, pause, fromHere, playhead, reload, watch]) action.hidden = true;
   }
 
   function stop() {
     current = null;
     onDuration = null;
+    onFromHere = null;
     clearPlayer();
   }
 
@@ -115,7 +118,7 @@ function createPlayback(container) {
     watch.hidden = false;
     reload.hidden = !current || location.protocol === 'file:';
     playhead.hidden = true;
-    replay.hidden = pause.hidden = true;
+    replay.hidden = pause.hidden = fromHere.hidden = true;
   }
 
   function startPreviewClock() {
@@ -125,7 +128,7 @@ function createPlayback(container) {
   }
 
   function updatePreview() {
-    if (inBackground() || (pauseReason && current.duration)) return;
+    if (inBackground()) return;
     const elapsed = position();
     // YouTube often reports zero until playback actually starts.
     if (!current.duration) {
@@ -249,6 +252,14 @@ function createPlayback(container) {
     youtube.pauseVideo();
   };
 
+  fromHere.onclick = () => {
+    if (!ready || !current || !onFromHere || fromHere.hidden) return;
+    const seconds = youtube.getCurrentTime();
+    if (!Number.isFinite(seconds)) return;
+    onFromHere(seconds);
+    playClip();
+  };
+
   replay.onclick = () => {
     if (!ready || !current) return;
     if (onDuration || !pause.hidden || youtube.getPlayerState() === YT.PlayerState.PLAYING ||
@@ -266,7 +277,9 @@ function createPlayback(container) {
   function show(song, options = {}) {
     canReplace = options.isHost;
     clipSeconds = options.clipSeconds ?? defaultClipSeconds;
+    const wasEditing = Boolean(onDuration);
     onDuration = options.onDuration;
+    onFromHere = options.onFromHere;
     clipRequested = false;
     if (!/^[\w-]{11}$/.test(song.id)) {
       stop();
@@ -282,7 +295,7 @@ function createPlayback(container) {
       unavailable('Open AUX CLASH at http://localhost:5500 for in-game playback.');
       return;
     }
-    if (onDuration || !ready || !watch.hidden) {
+    if (onDuration || wasEditing || !ready || !watch.hidden) {
       mount(privateHost);
       return;
     }
@@ -307,14 +320,14 @@ function createPlayback(container) {
     const clip = songClip(current, clipSeconds);
     const params = new URLSearchParams({
       origin: location.origin, enablejsapi: 1, playsinline: 1, start: clip.startSeconds,
-      controls: 0, disablekb: 1, fs: 0
+      controls: onDuration ? 1 : 0, disablekb: onDuration ? 0 : 1, fs: 0
     });
     // Let the picker explore the whole song. Explicit previews and ratings use the selected window.
     if (!onDuration || clipRequested) params.set('end', clip.endSeconds);
     if (!preferences.volume('songs')) params.set('mute', '1');
     frame.title = current.title;
-    frame.inert = true;
-    frame.tabIndex = -1;
+    frame.inert = !onDuration;
+    frame.tabIndex = onDuration ? 0 : -1;
     frame.allow = "autoplay; encrypted-media; fullscreen 'none'; picture-in-picture 'none'";
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.src = host + '/embed/' + current.id + '?' + params;
@@ -333,6 +346,7 @@ function createPlayback(container) {
           onReady(event) {
             if (event.target !== youtube) return;
             ready = true;
+            fromHere.hidden = !onFromHere;
             applyVolume();
             if (onDuration) startPreviewClock();
             // A manual selection may arrive while the iframe is still loading.
@@ -353,7 +367,8 @@ function createPlayback(container) {
             if (event.target !== youtube || !ready) return;
             const state = api.PlayerState;
             // A late buffering or playing event must not undo a manual pause.
-            if (pauseReason === 'user' && event.data !== state.ENDED) {
+            if (pauseReason === 'user' && event.data !== state.ENDED &&
+                !(onDuration && event.data === state.PLAYING)) {
               if (event.data === state.PLAYING) youtube.pauseVideo();
               return;
             }
@@ -373,6 +388,11 @@ function createPlayback(container) {
               checkProgress();
             } else if (event.data === state.BUFFERING) {
               checkProgress();
+            } else if (onDuration && event.data === state.PAUSED && pauseReason !== 'background') {
+              clearTimeout(timeout);
+              pauseReason = 'user';
+              setPauseLabel(true);
+              pause.hidden = false;
             } else if (event.data === state.PAUSED || event.data === state.ENDED) {
               clearTimeout(timeout);
               pause.hidden = true;
