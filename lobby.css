@@ -440,9 +440,11 @@
 #settings { padding: 14px 0; transition: border-color .2s }
 #settings-label { gap: 2.5cqi; padding: 0 5cqi }
 #settings svg:first-child { color: var(--purple) }
-#settings svg:last-child { margin-left: auto; transition: translate .2s }
-#settings:hover { border-color: var(--purple) }
-#settings:hover svg:last-child { translate: 3px 0 }
+#settings :is(.settings-arrow, .settings-lock) { margin-left: auto; transition: translate .2s; flex-shrink: 0 }
+#settings:disabled .settings-arrow, #settings:enabled .settings-lock { display: none }
+#settings:enabled:hover { border-color: var(--purple) }
+#settings:enabled:hover .settings-arrow { translate: 3px 0 }
+#settings:disabled, #settings:disabled + #mode { filter: grayscale(1); opacity: .76; cursor: not-allowed }
 #settings-summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -483,7 +485,7 @@
   outline-offset: 1px;
 }
 #mode button:enabled:hover { box-shadow: inset 0 0 0 1px var(--purple) }
-#mode button:disabled { cursor: default }
+#mode button:disabled { cursor: not-allowed }
 #mode [aria-pressed="true"] { background: var(--lime); color: var(--ink) }
 .lobby-setting[hidden] { display: none }
 /* Animate both mode weights so direct switches also crossfade. */

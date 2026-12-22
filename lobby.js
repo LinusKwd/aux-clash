@@ -3,6 +3,7 @@ const guestSeats = Array.from({ length: capacity - 1 }, (_, index) => index + 2)
 const grid = document.querySelector('.lobby-grid');
 const room = document.querySelector('#room');
 const settings = document.querySelector('#settings-dialog');
+const settingsButton = document.querySelector('#settings');
 const start = document.querySelector('#start');
 const waiting = document.querySelector('#waiting');
 const notice = document.querySelector('.lobby-error');
@@ -232,6 +233,8 @@ for (const button of presets) {
 roundCount.oninput = highlightPreset;
 
 function syncLobbySettings() {
+  settingsButton.disabled = !hosting;
+  settingsButton.title = hosting ? '' : 'Only the host can change lobby settings.';
   for (const { key, select, initial } of lobbySettings) {
     select.value = roomStore.getItem(key);
     if (!select.value || !select.validity.valid) select.value = initial;
@@ -483,7 +486,9 @@ function releaseSeat() {
   seat = null;
 }
 
-document.querySelector('#settings').onclick = () => settings.showModal();
+settingsButton.onclick = () => {
+  if (hosting) settings.showModal();
+};
 
 const copyStatus = document.querySelector('#copy-status');
 let copyTimer;
