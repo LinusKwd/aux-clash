@@ -1,23 +1,147 @@
+// The server checks unlocks on save. The profile uses the same thresholds
+// when a new result arrives without a full account refresh.
+const auxRanks = [
+  { title: 'First Spin', tier: 1, goal: 1, metric: 'rounds', target: 'round played', style: 'peach', color: 'Peach', shades: '#ffe2bc, #ff917a' },
+  { title: 'Crate Digger', tier: 2, goal: 5, metric: 'roundWins', target: 'round wins', style: 'lagoon', color: 'Lagoon', shades: '#69ffe0, #52baff' },
+  { title: 'Hook Magnet', tier: 2, goal: 50, metric: 'stars', target: 'stars', style: 'bubblegum', color: 'Bubblegum', shades: '#ff93d8, #c697ff' },
+  { title: 'Flip Side', tier: 3, goal: 5, metric: 'reverse', target: 'Reverse round wins', style: 'ice', color: 'Ice', shades: '#70cbff, #ffffff, #99eeff' },
+  { title: 'Ghost Track', tier: 3, goal: 3, metric: 'impostor', target: 'wins as Impostor', style: 'phantom', color: 'Phantom', shades: '#d8a4ff, #ff637a' },
+  { title: 'Sound Sleuth', tier: 3, goal: 5, metric: 'innocent', target: 'wins as Innocent', style: 'aurora', color: 'Aurora', shades: '#caff6c, #44f7ae, #7dfffc' },
+  { title: 'Crowd Mover', tier: 4, goal: 25, metric: 'standard', target: 'Standard round wins', style: 'sunset', color: 'Sunset', shades: '#ffcf70, #ff8172, #ff86d9' },
+  { title: 'Platinum Press', tier: 4, goal: 500, metric: 'stars', target: 'stars', style: 'platinum', color: 'Platinum', shades: '#9ab6de, #ffffff, #b1b8dc, #f8ffff' },
+  { title: 'Headliner', tier: 5, goal: 50, metric: 'gameWins', target: 'game wins', style: 'electric', color: 'Electric', shades: '#60efff, #a59aff, #ff82f4' },
+  { title: 'AUX Legend', tier: 5, goal: 100, metric: 'gameWins', target: 'game wins', style: 'gold', color: 'Gold', shades: '#ffb52e, #fff4a8, #ffd24d, #ffad24, #fff4a8' }
+];
+
+function rankProgress(stats) {
+  const { standard, reverse, imposter } = stats?.modes ?? {};
+  const modes = [standard, reverse, imposter?.impostor, imposter?.innocent];
+  const totals = {
+    rounds: (standard?.played ?? 0) + (reverse?.played ?? 0),
+    roundWins: stats?.wins, stars: stats?.stars,
+    standard: standard?.wins, reverse: reverse?.wins,
+    impostor: imposter?.impostor?.gameWins, innocent: imposter?.innocent?.gameWins,
+    gameWins: modes.reduce((total, mode) => total + (mode?.gameWins ?? 0), 0)
+  };
+  return auxRanks.map(rank => ({ ...rank, progress: totals[rank.metric] ?? 0 }));
+}
+
+function rankUnlocks(stats, owner) {
+  const earned = owner ? auxRanks : rankProgress(stats).filter(rank => rank.progress >= rank.goal);
+  return {
+    titles: [...(owner ? ['Owner'] : []), ...earned.map(rank => rank.title)],
+    styles: ['solid', ...(owner ? ['rainbow', 'galaxy', 'owner'] : []), ...earned.map(rank => rank.style)]
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = { auxRanks, rankProgress, rankUnlocks };
+
 function applyNameStyle(element, style, color) {
   element.dataset.nameStyle = style || 'solid';
   element.style.color = element.dataset.nameStyle === 'solid' ? color || '' : '';
+  const rank = auxRanks.find(item => item.style === style);
+  element.classList.toggle('rank-color', Boolean(rank));
+  if (rank) element.style.setProperty('--shades', rank.shades);
+  else element.style.removeProperty('--shades');
+}
+
+function showTitle(badge, title) {
+  const rank = auxRanks.find(item => item.title === title);
+  badge.className = 'title-badge ' + (rank ? 'rank-title' : 'owner-title');
+  badge.hidden = !rank && title !== 'Owner';
+  badge.textContent = title || '';
+  if (rank) {
+    badge.dataset.tier = rank.tier;
+    badge.dataset.rank = rank.style;
+    badge.style.setProperty('--badge-color', rank.shades.split(',')[0]);
+    badge.style.setProperty('--badge-shades', rank.shades);
+  } else {
+    delete badge.dataset.tier;
+    delete badge.dataset.rank;
+    badge.style.removeProperty('--badge-color');
+    badge.style.removeProperty('--badge-shades');
+  }
+}
+
+function renderRanks(section, profile) {
+  const ranks = rankProgress(profile.stats);
+  const unlocked = ranks.filter(rank => profile.titles.includes(rank.title)).length;
+  section.replaceChildren();
+  const summary = document.createElement('summary');
+  summary.textContent = 'Next unlocks · ' + (ranks.length - unlocked) + ' left';
+  section.hidden = unlocked === ranks.length;
+  section.append(summary);
+  for (const rank of ranks) {
+    if (profile.titles.includes(rank.title)) continue;
+    const row = document.createElement('div');
+    const title = document.createElement('strong');
+    const target = document.createElement('small');
+    const action = document.createElement('span');
+    showTitle(title, rank.title);
+    target.textContent = rank.goal + ' ' + rank.target + ' · ' + rank.color;
+    action.textContent = rank.progress + ' / ' + rank.goal;
+    row.append(title, target, action);
+    section.append(row);
+  }
 }
 
 function renderStats(container, stats) {
   container.hidden = !stats;
   container.replaceChildren();
   if (!stats) return;
-  const { played, wins, stars } = stats;
-  const rate = played ? Math.round(wins * 100 / played) + '%' : '–';
-  for (const [label, value] of [['Rounds', played], ['Wins', wins], ['Stars', stars], ['Win rate', rate]]) {
-    const item = document.createElement('div');
-    const term = document.createElement('dt');
-    const total = document.createElement('dd');
-    term.textContent = label;
-    total.textContent = value.toLocaleString();
-    item.append(term, total);
-    container.append(item);
+  // Lobby snapshots and older servers can still send either earlier format.
+  const modes = stats.modes ? { ...stats.modes } : { standard: stats };
+  if (modes.legacy) {
+    const standard = { ...modes.standard };
+    for (const field of ['played', 'wins', 'stars']) {
+      standard[field] = (standard[field] ?? 0) + (modes.legacy[field] ?? 0);
+    }
+    modes.standard = standard;
   }
+  const labels = { standard: 'Standard', reverse: 'Reverse', imposter: 'Impostor' };
+  const tabs = document.createElement('div');
+  tabs.className = 'stat-tabs';
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Game mode');
+  const grid = document.createElement('dl');
+  grid.className = 'stat-grid';
+  grid.setAttribute('aria-live', 'polite');
+  container.append(tabs, grid);
+  const rate = (wins, played) => played ? Math.round(wins * 100 / played) + '%' : '–';
+  function select(mode) {
+    container.dataset.mode = mode;
+    for (const button of tabs.children) button.setAttribute('aria-pressed', button.value === mode);
+    const data = modes[mode] ?? {};
+    const { played = 0, wins = 0, stars = 0, games = 0, gameWins = 0 } = data;
+    const values = mode === 'imposter'
+      ? ['impostor', 'innocent'].flatMap(role => {
+          const label = role === 'impostor' ? 'Impostor' : 'Innocent';
+          const { games = 0, gameWins = 0 } = data[role] ?? {};
+          return [[label + ' games', games], [label + ' wins', gameWins], ['Win rate', rate(gameWins, games)]];
+        })
+      : [['Games', games], ['Game wins', gameWins], ['Game win rate', rate(gameWins, games)],
+         ['Rounds', played], ['Round wins', wins], ['Round win rate', rate(wins, played)], ['Stars', stars]];
+    grid.replaceChildren();
+    for (const [label, value] of values) {
+      const item = document.createElement('div');
+      const term = document.createElement('dt');
+      const total = document.createElement('dd');
+      term.textContent = label;
+      total.textContent = value.toLocaleString();
+      if (label === 'Stars') item.className = 'stat-stars';
+      item.append(term, total);
+      grid.append(item);
+    }
+  }
+  for (const [mode, label] of Object.entries(labels)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = mode;
+    button.textContent = label;
+    button.onclick = () => select(mode);
+    tabs.append(button);
+  }
+  select(container.dataset.mode || 'standard');
 }
 
 function createProfileEditor(dialog, save) {
@@ -27,21 +151,34 @@ function createProfileEditor(dialog, save) {
   form.innerHTML = `
     <div class="profile-preview">
       <img width="74" height="74" alt="">
-      <div><b></b><strong class="owner-title" hidden>Owner</strong><small></small></div>
+      <div><b></b><strong class="title-badge" hidden></strong><small></small></div>
     </div>
-    <dl class="career-stats" aria-label="Lifetime stats" hidden></dl>
     <small class="profile-sharing" id="stats-pending" aria-live="polite" hidden></small>
-    <div class="picture-actions">
-      <button type="button" id="upload-picture">Gallery</button>
-      <button type="button" id="pick-cover">Album cover</button>
-      <button type="button" id="clear-picture">Reset</button>
-      <input type="file" accept="image/*" hidden>
+    <div class="profile-nav" role="group" aria-label="Profile sections">
+      <button type="button" aria-controls="profile-edit">Edit</button>
+      <button type="button" aria-controls="profile-style">Style</button>
+      <button type="button" aria-controls="profile-stats">Stats</button>
     </div>
-    <small class="profile-sharing">Lobby players can see your @username, stats, unlocked titles and full picture.</small>
-    <label>Nickname<input name="nickname" required maxlength="20" autocomplete="off" spellcheck="false"></label>
-    <fieldset hidden><legend>Name style</legend><div class="name-styles"></div></fieldset>
-    <fieldset><legend>Name color</legend><div class="swatches"></div></fieldset>
-    <label class="profile-title">Title<select name="playerTitle"></select></label>
+    <section id="profile-edit">
+      <div class="picture-actions">
+        <button type="button" id="upload-picture">Gallery</button>
+        <button type="button" id="pick-cover">Album cover</button>
+        <button type="button" id="clear-picture">Reset</button>
+        <input type="file" accept="image/*" hidden>
+      </div>
+      <label>Nickname<input name="nickname" required maxlength="20" autocomplete="off" spellcheck="false"></label>
+      <small class="profile-sharing">Lobby players can see your @username, stats, unlocked titles and full picture.</small>
+    </section>
+    <section id="profile-style" hidden>
+      <label class="profile-title">Title<select name="playerTitle"></select></label>
+      <button type="button" class="match-style" hidden></button>
+      <fieldset hidden><legend>Name style</legend><div class="name-styles"></div></fieldset>
+      <fieldset><legend>Name color</legend><div class="swatches"></div></fieldset>
+    </section>
+    <section id="profile-stats" hidden>
+      <section class="career-stats" aria-label="Lifetime stats" hidden></section>
+      <details class="rank-list"></details>
+    </section>
     <button class="action" type="submit">Save profile</button>`;
   dialog.querySelector('[role=status]').before(form);
   const status = dialog.querySelector('[role=status]');
@@ -50,11 +187,29 @@ function createProfileEditor(dialog, save) {
   const photo = form.querySelector('img');
   const file = form.querySelector('[type=file]');
   const submit = form.querySelector('[type=submit]');
+  const match = form.querySelector('.match-style');
+  const navigation = form.querySelector('.profile-nav');
+  function showPanel(id) {
+    for (const button of navigation.children) {
+      const panel = button.getAttribute('aria-controls');
+      button.setAttribute('aria-pressed', panel === id);
+      form.querySelector('#' + panel).hidden = panel !== id;
+    }
+  }
+  for (const button of navigation.children) {
+    button.onclick = () => showPanel(button.getAttribute('aria-controls'));
+  }
+  nickname.oninvalid = () => showPanel('profile-edit');
+  match.onclick = () => {
+    nameStyle = match.value;
+    preview();
+  };
   const colors = { Cream: '#fff6e6', Lime: '#ccff37', Mint: '#53efbd', Sky: '#65ccff',
     Lilac: '#c09aff', Pink: '#ff89cc', Red: '#ff616a', Orange: '#ffa45b' };
   let avatar, largeAvatar, color, nameStyle, accountName, pictureRequest = 0;
   const styles = form.querySelector('.name-styles');
-  const styleLabels = { solid: 'Solid', rainbow: 'Rainbow', galaxy: 'Galaxy', owner: 'Red Glow' };
+  const styleLabels = { solid: 'Solid', rainbow: 'Rainbow', galaxy: 'Galaxy', owner: 'Red Glow',
+    ...Object.fromEntries(auxRanks.map(rank => [rank.style, rank.color])) };
   const palette = form.querySelector('.swatches');
   for (const [label, value] of Object.entries(colors)) {
     const swatch = document.createElement('button');
@@ -80,7 +235,13 @@ function createProfileEditor(dialog, save) {
     for (const button of styles.children) {
       button.setAttribute('aria-pressed', button.value === nameStyle);
     }
-    form.querySelector('.owner-title').hidden = title.value !== 'Owner';
+    showTitle(form.querySelector('.title-badge'), title.value);
+    const rank = auxRanks.find(item => item.title === title.value);
+    match.hidden = !rank || nameStyle === rank.style;
+    if (!match.hidden) {
+      match.value = rank.style;
+      match.textContent = 'Match name color · ' + rank.color;
+    }
     custom.value = color;
     for (const swatch of palette.querySelectorAll('button')) {
       swatch.setAttribute('aria-pressed', swatch.value === color);
@@ -154,23 +315,34 @@ function createProfileEditor(dialog, save) {
     event.preventDefault();
     if (!submit.disabled) save({ name: accountName, nickname: nickname.value.trim(), color, nameStyle, title: title.value, avatar, largeAvatar });
   };
-  return function load(profile) {
+  function load(profile) {
     pictureRequest++;
     submit.disabled = false;
     form.hidden = !profile?.name || preferences.streamer;
     if (form.hidden) {
+      accountName = null;
       form.reset();
       setPicture('');
       return;
     }
+    if (accountName !== profile.name) showPanel('profile-edit');
     accountName = profile.name;
-    renderStats(form.querySelector('.career-stats'), profile.stats);
-    form.querySelector('small').textContent = '@' + accountName;
+    form.querySelector('.profile-preview small').textContent = '@' + accountName;
     nickname.value = profile.nickname;
-    title.replaceChildren(new Option('None', ''), ...profile.titles.map(t => new Option(t, t)));
-    title.value = profile.title;
     color = profile.color;
     nameStyle = profile.nameStyle || 'solid';
+    setPicture(profile.avatar);
+    load.rewards(profile, profile.title);
+  }
+
+  // Live unlocks should not discard a nickname, photo or color being edited.
+  load.rewards = (profile, selected = title.value) => {
+    if (form.hidden || profile.name !== accountName) return;
+    renderStats(form.querySelector('.career-stats'), profile.stats);
+    const ranks = form.querySelector('.rank-list');
+    renderRanks(ranks, profile);
+    title.replaceChildren(new Option('None', ''), ...profile.titles.map(t => new Option(t, t)));
+    title.value = selected;
     styles.replaceChildren();
     for (const style of profile.styles || ['solid']) {
       const option = document.createElement('button');
@@ -184,9 +356,9 @@ function createProfileEditor(dialog, save) {
       styles.append(option);
     }
     styles.parentElement.hidden = styles.childElementCount < 2;
-    setPicture(profile.avatar);
     preview();
   };
+  return load;
 }
 
 function createCoverPicker(choose) {

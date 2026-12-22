@@ -91,7 +91,7 @@
   animation: arrive .38s var(--bounce) backwards;
 }
 
-.players, .lobby-options button, #waiting, .lobby-error {
+.players, .lobby-options > *, #waiting, .lobby-error {
   background: linear-gradient(120deg, #211e2a, #16151b 68%);
   border: 1px solid #ffffff25;
   box-shadow: inset 0 1px #ffffff08, 0 12px 40px #0004;
@@ -123,7 +123,7 @@
   height: 8px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 12px #ccff3780;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lime) 50%, transparent);
 }
 
 #slots {
@@ -152,14 +152,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lobby .owner-title {
+.lobby .title-badge {
   font-size: 10px;
   vertical-align: middle;
   white-space: nowrap;
   padding: .3em .55em;
 }
-#status .owner-title { font-size: clamp(12px, .34em, 21px) }
-.player-name:has(.owner-title) {
+#status .title-badge { font-size: clamp(12px, .34em, 21px) }
+.player-name:has(.title-badge) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -171,18 +171,18 @@
 #slots .avatar:has(img) { background: none; border: 0 }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover }
 @media (max-width: 460px) {
-  #slots li:has(.owner-title) .avatar:not(:has(img)) { display: none }
-  #slots li:has(.owner-title) .avatar:has(img) { width: 20px }
-  #slots li:has(.owner-title) { font-size: 14px }
-  #slots li:has(.owner-title) .slot-label::before { display: none }
-  #slots li:has(.owner-title) { padding-inline: 5px; gap: 3px }
-  .lobby .owner-title { font-size: 9px }
-  .player-name .owner-title { font-size: 8px }
+  #slots li:has(.title-badge) .avatar:not(:has(img)) { display: none }
+  #slots li:has(.title-badge) .avatar:has(img) { width: 20px }
+  #slots li:has(.title-badge) { font-size: 14px }
+  #slots li:has(.title-badge) .slot-label::before { display: none }
+  #slots li:has(.title-badge) { padding-inline: 5px; gap: 3px }
+  .lobby .title-badge { font-size: 9px }
+  .player-name .title-badge { font-size: 8px }
 }
 @media (max-width: 400px) {
-  #slots li:has(.owner-title) { position: relative; padding-inline: 4px }
-  #slots li:has(.owner-title) .player-name { flex: 1 }
-  #slots li:has(.owner-title) .slot-label:not(:empty) {
+  #slots li:has(.title-badge) { position: relative; padding-inline: 4px }
+  #slots li:has(.title-badge) .player-name { flex: 1 }
+  #slots li:has(.title-badge) .slot-label:not(:empty) {
     position: absolute;
     bottom: 4px;
     right: 4px;
@@ -304,7 +304,7 @@
   letter-spacing: normal;
   overflow-wrap: anywhere;
 }
-#view-name .owner-title { vertical-align: middle; font-size: 11px }
+#view-name .title-badge { vertical-align: middle; font-size: 11px }
 #view-account, #view-titles { color: #cec6da; font-size: 15px; overflow-wrap: anywhere }
 .view-details h3 {
   border-top: 1px solid #ffffff24;
@@ -314,7 +314,7 @@
   text-transform: uppercase;
   letter-spacing: .1em;
 }
-#view-titles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
+#view-titles:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
 #view-titles .owner-title { font-size: 16px }
 #player-profile.expanded { width: fit-content; max-width: 96vw; padding: 6px }
 #player-profile.expanded .view-details, #player-profile.expanded svg { display: none }
@@ -328,7 +328,9 @@
   display: grid;
   grid-template-rows: 1fr auto;
   color: var(--ink);
-  background: linear-gradient(120deg, #dabaff, #b888fa 75%);
+  background: linear-gradient(120deg,
+    color-mix(in srgb, color-mix(in srgb, #dabaff, #a5edff var(--reverse-mix)), #ffb6ad var(--imposter-mix)),
+    color-mix(in srgb, color-mix(in srgb, #b888fa, #65bdff var(--reverse-mix)), #ff5261 var(--imposter-mix)) 75%);
   border-radius: 22px;
   overflow: hidden;
   box-shadow: 0 12px 40px #0004;
@@ -426,11 +428,11 @@
 
 .lobby-options {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max(82px, 25%);
+  grid-template-columns: minmax(0, 1fr) max(90px, 28%);
   gap: 12px;
   container-type: inline-size;
 }
-.lobby-options button {
+.lobby-options > * {
   border-radius: 16px;
   font-weight: 750;
   font-size: clamp(16px, 4.7cqi, 20px);
@@ -459,17 +461,105 @@
 }
 #mode {
   display: grid;
-  place-content: center;
-  justify-items: center;
+  grid-template-rows: auto repeat(3, 1fr);
   gap: 4px;
-  padding: 0;
+  padding: 7px;
   color: #cec6da;
-  cursor: default;
+}
+#mode-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
 }
 #mode svg { color: var(--purple) }
-#mode small { font-size: clamp(11px, 3cqi, 13px); font-weight: 600; color: #b4a9c5 }
+#mode button {
+  min-height: 32px;
+  padding: 4px 2px;
+  border-radius: 9px;
+  font-size: clamp(12px, 3.6cqi, 15px);
+  background: #ffffff09;
+  outline-offset: 1px;
+}
+#mode button:enabled:hover { box-shadow: inset 0 0 0 1px var(--purple) }
+#mode button:disabled { cursor: default }
+#mode [aria-pressed="true"] { background: var(--lime); color: var(--ink) }
+.lobby-setting[hidden] { display: none }
+/* Animate both mode weights so direct switches also crossfade. */
+@property --reverse-mix {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+@property --imposter-mix {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+:root {
+  --reverse-mix: 0%;
+  --imposter-mix: 0%;
+  --lime: color-mix(in srgb, color-mix(in srgb, #ccff37, #50ffdc var(--reverse-mix)), #ff5361 var(--imposter-mix));
+  --purple: color-mix(in srgb, color-mix(in srgb, #c09aff, #78ccff var(--reverse-mix)), #ffabb0 var(--imposter-mix));
+  --ink: color-mix(in srgb, color-mix(in srgb, #0c0c0c, #07121b var(--reverse-mix)), #1b060a var(--imposter-mix));
+}
+:root.reverse { --reverse-mix: 100% }
+:root.imposter { --imposter-mix: 100% }
+.lobby::before, .lobby::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+.lobby::before {
+  opacity: var(--reverse-mix);
+  background: radial-gradient(ellipse at 85% 20%, #12496b88, transparent 60%),
+              radial-gradient(ellipse at 0 95%, #07605566, transparent 55%), #060e18;
+}
+.lobby::after {
+  opacity: var(--imposter-mix);
+  background: radial-gradient(ellipse at 85% 20%, #a5142b80, transparent 60%),
+              radial-gradient(ellipse at 0 95%, #8d171b70, transparent 55%), #160609;
+}
+.action { --edge: color-mix(in srgb, color-mix(in srgb, #87ae23, #188c82 var(--reverse-mix)), #ac192e var(--imposter-mix)) }
+.action.secondary { --edge: color-mix(in srgb, color-mix(in srgb, #7553ae, #3276b2 var(--reverse-mix)), #b94a57 var(--imposter-mix)) }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.performance-mode) { transition: --reverse-mix .55s ease-in-out, --imposter-mix .55s ease-in-out }
+  #mode button { transition: background-color .25s, color .25s }
+}
+.performance-mode .finale #podium [data-rank="1"]::before,
+.performance-mode .finale #podium [data-rank="1"]::after,
+.performance-mode .reveal-stage::before, .performance-mode .reveal-stage::after,
+.performance-mode #role-card .role-disc::after { content: none }
+.performance-mode .drumroll #podium [data-rank="1"] .record-sleeve img { visibility: hidden; filter: none }
+.performance-mode .drumroll #podium [data-rank="1"] .place { opacity: .4; filter: none }
+.performance-mode #game .role-disc { background: #17141e; box-shadow: 0 0 0 2px var(--glow) }
+.performance-mode #game #role-card strong { text-shadow: none }
+.performance-mode #game #deduction { background: #251016; box-shadow: none }
+.performance-mode #suspects > * { background-image: none }
+.performance-mode .lobby { background: #100e15 }
+.performance-mode.reverse .lobby { background: #071724 }
+.performance-mode.imposter .lobby { background: #1b090e }
+.performance-mode .lobby::before, .performance-mode .lobby::after { content: none }
+.reverse #settings-summary { grid-template-columns: repeat(2, 1fr) }
+.reverse #game:has(#vote:not([hidden])) #status { text-shadow: 0 4px #18678b }
+.reverse #round, .reverse dialog { background: #0e1e2bf7 }
+.reverse #game:has(#round:not([hidden])) #status { font-size: clamp(20px, 3vw, 30px); margin-block: 10px 16px }
+.reverse #round #player iframe { max-height: 28svh }
+.reverse #podium .result-track { display: block; overflow: visible }
+#write-prompt:not([hidden]) { display: grid; gap: 10px; margin: 12px auto; font-weight: 700 }
+#prompt-text {
+  width: 100%; resize: vertical; padding: 12px; color: white; line-height: 1.4;
+  font-family: inherit; font-size: 16px; border: 1px solid #477186; border-radius: 12px; background: var(--ink);
+}
+#prompt-text:focus { outline: 2px solid var(--lime) }
+#write-prompt button { height: 46px; font-size: 16px }
+#write-prompt small { color: var(--lime) }
 #start, #waiting { height: clamp(64px, 9.6svh, 84px); border-radius: 16px }
 #name-dialog .close { display: inline-block; color: inherit }
+#lobby-signin { height: 46px; font-size: 16px; margin-top: 12px }
 #settings-dialog { border-top-color: var(--purple); padding-bottom: 32px }
 #round-settings { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; text-align: left; font-weight: 700 }
 #round-settings legend { padding: 0 }
@@ -498,6 +588,265 @@
 }
 #start { font-size: clamp(20px, 1.7vw, 25px) }
 #start small { display: block; font-size: 12px; font-weight: 600; line-height: 1.3 }
+#start:disabled { filter: grayscale(1); opacity: .58; cursor: not-allowed }
+.imposter .lobby h1, .imposter #game #status { text-shadow: 0 4px #780e20 }
+.imposter :is(.players, .lobby-options > *, #waiting) {
+  background: linear-gradient(120deg, #39161e, #210e13 68%);
+  border-color: #ff808537;
+}
+.imposter .players-header .group { --color: #39161e }
+.imposter #slots .guest-slot { border-color: #ffabb06b; background: #ffabb00c }
+.imposter #slots .host-slot { border-color: var(--lime); background: linear-gradient(105deg, #ff536134, #ff53610a) }
+.imposter #round, .imposter dialog, .imposter #player-profile { background: #240e14f7 }
+.imposter #round { border: 1px solid #ff53614d }
+.imposter .lobby-setting select, .imposter #round-presets button:not([aria-pressed="true"]),
+.imposter #search { background: #31151d; border-color: #99404c }
+.imposter #search:focus-within { border-color: var(--purple); box-shadow: 0 0 0 3px #ff53612e }
+.imposter .song:hover, .imposter .player-option:hover { background: #ff536133 }
+.imposter .player-option, .imposter #clip-length { background: #ff53611f; color: var(--purple) }
+.imposter .clip-track { background: #160609; --wave-muted: #98505c; --grip: #5a101c }
+.imposter .clip-window { background: #ff53611a; box-shadow: inset 0 0 0 2px var(--lime), 0 0 14px #ff53612b }
+.imposter .clip-track:active:has(:enabled) .clip-window { background: #ff536133; box-shadow: inset 0 0 0 2px var(--lime), 0 0 16px #ff53614d }
+/* Impostor reveals */
+#game:has(#role-card:not([hidden])) :is(.turntable, #status) { display: none }
+#game:has(#role-card:not([hidden])) #title,
+#game:has(#deduction:not([hidden])) #title {
+  color: #ffabb0;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  font-size: clamp(11px, 2.4vw, 14px);
+}
+#role-card {
+  --glow: #ff5269;
+  --halo: color-mix(in srgb, var(--glow) 34%, transparent);
+  position: relative;
+  isolation: isolate;
+  padding: clamp(18px, 4svh, 42px) 0;
+  overflow-wrap: anywhere;
+}
+#role-card:is([data-kind="sealed"], [data-kind="ejected"], [data-kind="clue"], [data-kind="skip"]) { --glow: #ffbcac }
+#role-card:is([data-kind="innocent"], [data-kind="miss"]) { --glow: #70ffe3 }
+#role-card[data-kind="victory"] { --glow: #ffda73 }
+.reveal-stage {
+  display: grid;
+  place-items: center;
+  perspective: 950px;
+  position: relative;
+  margin: 0 auto clamp(26px, 5svh, 52px);
+  width: min(57vw, 32svh, 275px);
+  aspect-ratio: 1;
+}
+.reveal-stage::before, .reveal-stage::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+.reveal-stage::before {
+  inset: -85%;
+  background: radial-gradient(closest-side, var(--halo), transparent),
+    repeating-conic-gradient(var(--halo) 0 1deg, transparent 1deg 6deg);
+  mask-image: radial-gradient(closest-side, black 32%, transparent 76%);
+}
+.reveal-stage::after {
+  inset: -6%;
+  border: 1px solid var(--halo);
+  box-shadow: 0 0 0 12px color-mix(in srgb, var(--glow) 4%, transparent);
+}
+.role-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #ffffff36;
+  background: repeating-radial-gradient(circle, transparent 0 3px, #ffffff15 3px 4px),
+    conic-gradient(from 25deg, #09080c, #494355 10%, #18151f 16%, #07060a 30% 50%, #52485b 60%, #14101c 68%, #07060a 80%);
+  box-shadow: 0 7px 0 #070509, 0 16px 38px #000b, 0 0 68px var(--halo);
+}
+.disc-label {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffffff85, transparent 58%, #0003), var(--glow);
+  box-shadow: 0 0 0 5px #09060d, 0 0 0 6px var(--glow);
+  overflow: hidden;
+}
+.disc-label span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #170912;
+  font: 1000 min(20vw, 12svh, 94px)/1 "Segoe UI", sans-serif;
+}
+.disc-label img { width: 100%; height: 100%; object-fit: cover; min-height: 0 }
+.disc-label svg { width: 75%; height: 75% }
+#role-card strong {
+  position: relative;
+  display: block;
+  font: italic 1000 clamp(38px, 9.5vw, 80px)/1.04 "Segoe UI", sans-serif;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+  text-shadow: 0 6px 0 #090408, 0 0 42px var(--halo);
+}
+#role-card:is([data-kind="innocent"], [data-kind="bluff"], [data-kind="victory"]) strong {
+  color: var(--glow);
+  text-transform: uppercase;
+  font-size: clamp(36px, 9vw, 72px);
+}
+#role-card[data-kind="clue"] strong { font-size: clamp(28px, 5vw, 44px) }
+#role-card p { margin: 16px 0 0; color: #ffdfdf; font-size: clamp(16px, 3vw, 20px); font-weight: 650; text-wrap: balance }
+#role-card:is([data-kind="caught"], [data-kind="miss"]) p {
+  color: var(--glow);
+  font: italic 900 clamp(26px, 5vw, 40px)/1.1 "Segoe UI", sans-serif;
+}
+#role-card[data-kind="victory"] .reveal-stage::before {
+  inset: -130%;
+  background: repeating-conic-gradient(#ffce5c40 0deg 5deg, transparent 5deg 15deg);
+}
+#role-card[data-kind="victory"] .role-disc::after {
+  content: "";
+  position: absolute;
+  inset: -21%;
+  background: #ffe599;
+  mask: radial-gradient(closest-side, #000 90%, transparent) center / 100% 100%;
+  clip-path: polygon(8% 26%, 13% 25%, 15% 17%, 17% 25%, 22% 26%, 17% 27%, 15% 35%, 13% 27%,
+    8% 26%, 87% 68%, 91% 67%, 93% 60%, 95% 67%, 99% 68%, 95% 69%, 93% 76%, 91% 69%, 87% 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.performance-mode) .role-disc { animation: vinyl-in .65s cubic-bezier(.15,.8,.25,1) both }
+  :root:not(.performance-mode) #role-card:is([data-kind="caught"], [data-kind="miss"], [data-kind="bluff"], [data-kind="innocent"]) .role-disc {
+    animation: disc-turn .62s cubic-bezier(.16,.76,.26,1.15) both;
+  }
+  :root:not(.performance-mode) .reveal-stage::after { animation: sound-ring 1.65s ease-out infinite }
+  :root:not(.performance-mode) #role-card strong { animation: role-in .38s .12s both }
+  :root:not(.performance-mode) #role-card p { animation: role-in .38s .3s both }
+  :root:not(.performance-mode) #role-card[data-kind="victory"] strong { animation: victory-in .62s .08s both }
+  :root:not(.performance-mode) #role-card[data-kind="victory"] .reveal-stage::before { animation: rays 14s linear infinite }
+  :root:not(.performance-mode) #role-card[data-kind="victory"] .role-disc::after { animation: glint .8s alternate infinite }
+  :root:not(.performance-mode) #role-card:is([data-kind="caught"], [data-kind="miss"]) p { animation: victory-in .44s .15s both }
+  :root:not(.performance-mode) #suspects > * { animation: role-in .32s both }
+  :root:not(.performance-mode) #suspects > :nth-child(n+3) { animation-delay: .06s }
+  :root:not(.performance-mode) #suspects > :nth-child(n+5) { animation-delay: .12s }
+  :root:not(.performance-mode) #suspects div::before { animation: tally-in .7s .25s both }
+}
+@keyframes vinyl-in { from { transform: scale(.2) rotate(-160deg); opacity: 0 } }
+@keyframes disc-turn { from { transform: rotateY(-100deg) scale(.7) } }
+@keyframes sound-ring { to { transform: scale(1.38); opacity: 0 } }
+@keyframes role-in { from { transform: translateY(14px) scale(.96); opacity: 0 } }
+@keyframes victory-in { from { transform: scale(1.45); opacity: 0 } 60% { transform: scale(.95) } }
+@keyframes rays { to { transform: rotate(1turn) } }
+@keyframes glint { to { transform: scale(.93); opacity: .4 } }
+@keyframes tally-in { from { transform: scaleX(0) } }
+
+/* Voting and vote breakdown */
+#game:has(#deduction:not([hidden])) { width: min(100%, 850px) }
+#game:has(#deduction:not([hidden])) #status {
+  font-size: clamp(32px, 5vw, 56px);
+  letter-spacing: -.045em;
+  margin: 10px auto 22px;
+}
+.imposter #game #deduction {
+  background: linear-gradient(165deg, #38121bef, #160b11fa 75%);
+  border: 1px solid #ff9aab40;
+  box-shadow: 0 20px 70px #08030580, inset 0 1px #ffffff12;
+  border-radius: 26px;
+  padding: clamp(12px, 3vw, 26px);
+}
+.ballot-meter { display: flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums }
+#ballot-progress { margin: 0; color: var(--paper) }
+#ballot-clock { color: #ffacb4 }
+#ballot-time { appearance: none; flex: 1; width: 0; height: 7px; border: 0; background: #ffffff17; border-radius: 6px; overflow: hidden }
+#ballot-time::-webkit-progress-bar { background: transparent }
+#ballot-time::-webkit-progress-value { background: linear-gradient(90deg, #ff3e59, #ffaca2); border-radius: 6px }
+#ballot-time::-moz-progress-bar { background: var(--lime) }
+#deduction[data-phase="results"] .ballot-meter { justify-content: center; color: var(--purple) }
+#deduction[data-phase="results"] #ballot-clock { display: none }
+#verdict { color: #ffced2; font-weight: 650; margin: 14px 0 18px; overflow-wrap: anywhere; text-wrap: balance }
+#suspects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+#suspects > * {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 16px;
+  background: linear-gradient(115deg, #ffffff10, #ffffff06);
+  border: 1px solid #ffc1c12e;
+  color: var(--paper);
+  padding: 16px;
+  border-radius: 18px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ballot-avatar {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 54px;
+  aspect-ratio: 1;
+  border-radius: 13px;
+  overflow: hidden;
+  color: #25080d;
+  background: linear-gradient(145deg, #ffe2cc, #ff7284);
+  box-shadow: 0 4px 10px #0005;
+  font: italic 900 26px/1 "Segoe UI", sans-serif;
+}
+#suspects :nth-child(3n+2) .ballot-avatar { background: linear-gradient(150deg, #ffe9af, #ff936b) }
+#suspects :nth-child(3n) .ballot-avatar { background: linear-gradient(150deg, #ffd8ee, #ca8bff) }
+.ballot-avatar img { position: absolute; width: 100%; height: 100%; object-fit: cover }
+#suspects strong { font-size: 19px; align-self: end; line-height: 1.2 }
+#suspects em { display: inline-block; margin-left: 8px; padding: 3px 6px; border-radius: 5px; background: #ffffff18; color: #ffc9cc; font: 800 10px/1.1 "Segoe UI", sans-serif; vertical-align: middle; text-transform: uppercase }
+#suspects small { grid-column: 2; align-self: start; color: #e2bfc6; font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+#suspects .skip-row { grid-column: 1 / -1; border-style: dashed; padding-block: 10px }
+#suspects .skip-row:nth-child(even) { grid-column: auto }
+#suspects .skip-row .ballot-avatar { background: #ffffff0d; color: var(--purple); font-size: 32px; box-shadow: none }
+#suspects button::after {
+  content: "";
+  grid-area: 1 / 3 / 3;
+  border: 2px solid #ffffff40;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  text-align: center;
+  font: 900 17px/21px "Segoe UI", sans-serif;
+}
+#suspects button:enabled:hover { border-color: var(--purple); background-color: #ff536112 }
+#suspects :is(.elected, [aria-pressed="true"]) { border-color: var(--lime); background: #ff405628; box-shadow: inset 0 0 0 1px var(--lime) }
+#suspects button[aria-pressed="true"]::after { content: '✓'; background: var(--lime); color: var(--ink) }
+#suspects div::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--share); background: #ff667b2b; z-index: -1; transform-origin: left }
+@media (max-width: 620px) {
+  #suspects { grid-template-columns: minmax(0, 1fr); gap: 8px }
+  #suspects > * { padding: 10px; gap: 4px 12px }
+  #suspects strong { font-size: 17px }
+  #suspects small { font-size: 13px }
+  .ballot-avatar { width: 44px }
+  .ballot-meter { font-size: 13px; gap: 10px }
+}
+#clip-vote:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 16px;
+}
+#skip-clip {
+  padding: 12px 20px;
+  border: 1px solid var(--lime);
+  border-radius: 12px;
+  color: var(--paper);
+  background: #ff536116;
+  font-weight: 800;
+}
+#skip-clip:hover { background: #ff536133 }
+#skip-clip[aria-pressed="true"] { background: var(--lime); color: var(--ink) }
+#clip-votes { color: var(--purple); font-weight: 700; font-variant-numeric: tabular-nums }
+@media (max-width: 580px) {
+  #suspects { grid-template-columns: minmax(0, 1fr); gap: 7px }
+  #suspects > * { padding: 9px 12px }
+}
 #start::after {
   content: "▶";
   display: flex;
@@ -550,7 +899,7 @@
   .host-slot .slot-label::before { width: 10px; height: 9px }
   #waiting, #start { height: clamp(52px, 7svh, 66px); border-radius: 13px }
   .lobby-options { gap: 8px }
-  .lobby-options button { border-radius: 13px }
+  .lobby-options > * { border-radius: 13px }
   #settings { padding: 10px 0 }
   #settings-summary { margin-top: 8px }
   .lobby .artwork { display: none }
@@ -699,12 +1048,7 @@
   87%, 100% { transform: scale(0) rotate(60deg) }
 }
 
-#game .close { width: auto; color: #b7aec7; font-size: 14px }
-#standings[hidden] ~ .round-actions .close {
-  display: none;
-}
-#game .close:hover { color: var(--paper) }
-#game:has(#round:not([hidden])) .turntable { display: none }
+#game:has(#round:not([hidden]), #deduction:not([hidden])) .turntable { display: none }
 #round {
   padding: clamp(14px, 3vw, 24px);
   background: #16141ef5;
@@ -723,16 +1067,7 @@
   margin-top: 20px;
 }
 .lobby-setting + .lobby-setting { margin-top: 14px }
-.lobby-setting select {
-  color-scheme: dark;
-  background: #211b2e;
-  color: var(--purple);
-  border: 1px solid #8162ae;
-  border-radius: 10px;
-  font: bold 20px monospace;
-  padding: 10px;
-}
-#visibility { font: 700 16px "Segoe UI", Arial, sans-serif }
+.lobby-setting select { min-width: 104px; font-size: 16px }
 #visibility-hint, #duration-hint { color: #bfb4cf; font-size: 14px; margin: 14px 0 24px }
 #visibility-hint { text-align: left; margin: 8px 0 0; padding-bottom: 16px; border-bottom: 1px solid #ffffff25 }
 @media (max-width: 420px), (max-height: 680px) {
@@ -804,8 +1139,8 @@
   content: "";
   position: absolute;
   inset: 8px 0;
-  background: linear-gradient(90deg, #73638e var(--clip-left), var(--lime) var(--clip-left)
-    calc(var(--clip-left) + var(--clip-width)), #73638e calc(var(--clip-left) + var(--clip-width)));
+  background: linear-gradient(90deg, var(--wave-muted, #73638e) var(--clip-left), var(--lime) var(--clip-left)
+    calc(var(--clip-left) + var(--clip-width)), var(--wave-muted, #73638e) calc(var(--clip-left) + var(--clip-width)));
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' d='M3 17v6M9 14v12M15 10v20M21 13v14M27 8v24M33 3v34M39 7v26M45 12v16M51 9v22M57 15v10M63 16v8M69 12v16M75 5v30M81 10v20M87 7v26M93 11v18M99 15v10M105 17v6M111 14v12M117 16v8M123 12v16M129 9v22M135 5v30M141 10v20M147 13v14M153 6v28M159 2v36M165 8v24M171 5v30M177 12v16M183 15v10M189 13v14M195 17v6M201 14v12M207 9v22M213 12v16M219 6v28M225 11v18M231 14v12M237 16v8'/%3E%3C/svg%3E") left center / 240px 100% repeat-x;
 }
 .clip-window {
@@ -825,7 +1160,7 @@
   inset-block: 0;
   width: 8px;
   border-radius: 8px 0 0 8px;
-  background: linear-gradient(#394613, #394613) center / 2px 15px no-repeat, var(--lime);
+  background: linear-gradient(var(--grip, #394613), var(--grip, #394613)) center / 2px 15px no-repeat, var(--lime);
 }
 .clip-window::before { left: 0 }
 .clip-window::after { right: 0; rotate: 180deg }
@@ -1117,28 +1452,13 @@
 #podium .record-sleeve {
   width: var(--cover);
   margin: 0 auto clamp(12px, 2svh, 20px);
-  translate: -17% 0;
   isolation: isolate;
 }
 #podium [data-rank="1"] .record-sleeve { width: calc(1.2 * var(--cover)) }
 #podium .record-sleeve img {
-  rotate: -7deg;
+  border-radius: 50%;
   border: 2px solid #fff6;
   box-shadow: 0 6px 12px #0009;
-}
-#podium .record-sleeve::before {
-  content: "";
-  position: absolute;
-  inset: 3% -38% 3% auto;
-  aspect-ratio: 1;
-  z-index: -1;
-  border: 1px solid #ffffff42;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle closest-side, #15131d 5%, var(--accent) 6% 33%, transparent 34%),
-    repeating-radial-gradient(circle closest-side, #fff2 0 1px, transparent 1px 3px),
-    repeating-conic-gradient(from 25deg, #09080e, #45404e 30deg, #0b0a10 48deg 180deg);
-  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 23%, transparent);
 }
 #podium [data-rank="1"] .record-sleeve::after {
   content: "";
@@ -1146,7 +1466,7 @@
   width: 50%;
   aspect-ratio: 1.5;
   top: -30%;
-  left: -20%;
+  left: 3%;
   rotate: -24deg;
   background: var(--lime);
   clip-path: polygon(0 13%, 29% 42%, 50% 0, 71% 42%, 100% 13%, 87% 78%, 13% 78%, 14% 86%, 86% 86%, 83% 100%, 17% 100%);
@@ -1313,8 +1633,6 @@
   28% { transform: scaleY(1.14); filter: brightness(1.4); box-shadow: 0 0 80px #ccff37aa }
   55% { transform: scaleY(.96) }
 }
-#game:is(.finale, .encore) .round-actions .close { text-transform: uppercase; letter-spacing: .025em }
-#game:is(.finale, .encore) .round-actions #next { order: 1 }
 @keyframes podium-rise {
   from { opacity: 0; transform: translateY(85px) }
 }
@@ -1353,7 +1671,7 @@
   gap: clamp(10px, 2vw, 18px);
   margin: clamp(22px, 4svh, 40px) auto 0;
 }
-#standings:not([hidden]) ~ .round-actions #next { width: min(52%, 260px) }
+#standings:not([hidden]) ~ .round-actions:not(:has(> :not([hidden]))) { margin: 0 }
 #skip-results:not([hidden]) {
   display: flex;
   justify-content: center;
@@ -1366,17 +1684,28 @@
 #skip-results span { padding: 6px 10px; border-radius: 8px; background: #0002; font-size: 16px }
 #skip-results[aria-pressed="true"] { outline: 3px solid var(--paper); outline-offset: 4px }
 #skip-results[aria-pressed="true"] span { background: var(--ink); color: var(--purple) }
-#game #standings:not([hidden]) ~ .round-actions .close {
+#game-end:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 20px auto 0;
+  width: min(100%, 470px);
+  position: relative;
+}
+#game-end > * { flex: 1; min-width: 0; font-size: 16px; font-weight: 800 }
+#game-end button, #leave-game { height: 56px }
+#play-again:disabled { filter: grayscale(1); opacity: .65; cursor: not-allowed }
+#host-wait { color: var(--purple) }
+#leave-game:not([hidden]) { display: grid; place-items: center; text-decoration: none }
+#game #game-end :is(#back-lobby, #leave-game) {
   border: 1px solid #ffffff40;
   border-radius: 15px;
   margin: 0;
-  height: 56px;
-  width: min(45%, 190px);
-  font-size: 16px;
   color: var(--paper);
   background: #191621;
 }
-#game #standings:not([hidden]) ~ .round-actions .close:hover { border-color: var(--purple) }
+#game #game-end :is(#back-lobby, #leave-game):hover { border-color: var(--purple) }
 @media (min-width: 800px) {
   body .lobby:has(#standings:not([hidden])) { padding-block: 24px }
   #score-list:has(li + li) {
@@ -1409,6 +1738,5 @@
   #podium .place { border-radius: 9px 9px 3px 3px }
   #score-list li { gap: 8px; grid-template-columns: 2ch 34px minmax(0, 1fr) auto }
   #score-list .result-score { font-size: 17px }
-  #standings:not([hidden]) ~ .round-actions #next,
-  #game #standings:not([hidden]) ~ .round-actions .close { font-size: 14px; padding: 0 5px }
+  #game-end > * { font-size: 14px; padding: 0 5px }
 }

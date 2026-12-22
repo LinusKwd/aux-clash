@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('node:util');
 const account = require('./account.cjs');
+const rooms = require('./rooms.cjs')(account);
 const port = Number(process.env.PORT || 5500);
 const hosted = process.env.RENDER === 'true' || Boolean(process.env.RENDER_EXTERNAL_HOSTNAME);
 const host = hosted ? process.env.RENDER_EXTERNAL_HOSTNAME : 'localhost:' + port;
@@ -19,7 +20,9 @@ const types = {
   'lobby-groove.wav': 'audio/wav',
   'playback.js': 'text/javascript; charset=utf-8',
   'game.js': 'text/javascript; charset=utf-8',
+  'reverse-songs.js': 'text/javascript; charset=utf-8',
   'menu.js': 'text/javascript; charset=utf-8',
+  'rooms.js': 'text/javascript; charset=utf-8',
   'index.html': 'text/html; charset=utf-8',
   'lobby.html': 'text/html; charset=utf-8',
   'lobby.css': 'text/css; charset=utf-8',
@@ -168,6 +171,11 @@ function handle(request, response) {
     return response.writeHead(403).end();
   }
   const route = request.url.split('?')[0];
+  if (route === '/api/account/rooms') {
+    if (numericHost || request.method !== 'POST' || request.headers.origin !== origin ||
+        request.headers['x-aux-clash'] !== 'room') return response.writeHead(403).end();
+    return rooms(request, response);
+  }
   if (route === '/api/account') {
     if (numericHost) return response.writeHead(403).end();
     return account(request, response, origin);

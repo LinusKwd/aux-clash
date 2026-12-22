@@ -42,13 +42,14 @@
 })();
 
 // Generate the roll locally so the last hit lines up with the shared reveal time.
-function playDrumroll(durationMs, remainingMs) {
-  if (!window.AudioContext || document.hidden) return;
+function playDrumroll(durationMs, remainingMs, ending = 'podium') {
+  if (!window.AudioContext || document.hidden || !preferences.volume('songs')) return;
   const context = new AudioContext();
   const gain = context.createGain();
   const source = context.createBufferSource();
   const seconds = durationMs / 1000;
-  const rate = context.sampleRate;
+  // Only synthesize the short drum effect at lower resolution, never the songs.
+  const rate = preferences.performanceMode ? 16000 : context.sampleRate;
   const buffer = context.createBuffer(1, Math.ceil((seconds + 1) * rate), rate);
   const samples = buffer.getChannelData(0);
   const tau = 2 * Math.PI;
@@ -74,14 +75,28 @@ function playDrumroll(durationMs, remainingMs) {
     start += .107 - .072 * progress;
   }
 
-  // A low impact and a short shimmering chord mark the winner.
+  // Schedule both parts in one buffer to keep the cue on the reveal beat.
   const impact = Math.floor(seconds * rate);
-  for (let i = impact; i < samples.length; i++) {
-    const t = (i - impact) / rate;
-    const bass = Math.sin(tau * (64 * t + 3 * (1 - Math.exp(-34 * t))));
-    const chord = Math.sin(tau * 523.25 * t) + Math.sin(tau * 659.25 * t) + Math.sin(tau * 784 * t);
-    samples[i] += .49 * bass * Math.exp(-10 * t) + .09 * chord * Math.exp(-5 * t)
-      + .27 * (Math.random() * 2 - 1) * Math.exp(-9 * t);
+  if (ending !== 'podium') {
+    const notes = ending === 'correct' ? [523.25, 659.25, 783.99] : [392, 293.66];
+    for (let i = 0; i < samples.length; i++) samples[i] *= .48;
+    notes.forEach((frequency, index) => {
+      const start = impact + Math.round(index * rate * (ending === 'correct' ? .085 : .15));
+      for (let i = start; i < samples.length; i++) {
+        const t = (i - start) / rate;
+        const envelope = (1 - Math.exp(-180 * t)) * Math.exp(-9 * t);
+        const phase = tau * frequency * t;
+        samples[i] += .18 * envelope * (Math.sin(phase) + .13 * Math.sin(2 * phase));
+      }
+    });
+  } else {
+    for (let i = impact; i < samples.length; i++) {
+      const t = (i - impact) / rate;
+      const bass = Math.sin(tau * (64 * t + 3 * (1 - Math.exp(-34 * t))));
+      const chord = Math.sin(tau * 523.25 * t) + Math.sin(tau * 659.25 * t) + Math.sin(tau * 784 * t);
+      samples[i] += .49 * bass * Math.exp(-10 * t) + .09 * chord * Math.exp(-5 * t)
+        + .27 * (Math.random() * 2 - 1) * Math.exp(-9 * t);
+    }
   }
   source.buffer = buffer;
   source.connect(gain).connect(context.destination);

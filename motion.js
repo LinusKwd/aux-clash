@@ -7,22 +7,30 @@ let frame;
 let lastDraw = 0;
 let width;
 let height;
+let waveLeft;
+let waveRight;
+
+function reduceEffects() {
+  return reducedMotion.matches || preferences.performanceMode;
+}
 
 function sizeWave() {
+  const palette = getComputedStyle(canvas);
+  waveLeft = palette.getPropertyValue('--lime').trim();
+  waveRight = palette.getPropertyValue('--purple').trim();
   width = canvas.clientWidth;
   height = canvas.clientHeight;
-  const ratio = Math.min(devicePixelRatio, 2);
+  const ratio = preferences.performanceMode ? 1 : Math.min(devicePixelRatio, 2);
   canvas.width = width * ratio;
   canvas.height = height * ratio;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawWave(0);
 }
 
 // A mirrored equalizer leaves space for the record in the middle.
 function drawWave(time) {
   context.clearRect(0, 0, width, height);
   const gap = width * .16;
-  const barCount = 21;
+  const barCount = preferences.performanceMode ? 10 : 21;
   const step = (width / 2 - gap) / barCount;
   for (let i = 0; i < barCount; i++) {
     const envelope = 1 - i / barCount;
@@ -32,9 +40,9 @@ function drawWave(time) {
     const barWidth = step * .58;
     const y = (height - barHeight) / 2;
     context.globalAlpha = .35 + .65 * envelope;
-    context.fillStyle = '#ccff37';
+    context.fillStyle = waveLeft;
     context.fillRect(width / 2 - offset - barWidth, y, barWidth, barHeight);
-    context.fillStyle = '#c09aff';
+    context.fillStyle = waveRight;
     context.fillRect(width / 2 + offset, y, barWidth, barHeight);
   }
 }
@@ -49,9 +57,9 @@ function animate(time) {
 
 function updateMotion() {
   cancelAnimationFrame(frame);
-  if (reducedMotion.matches) {
+  if (reduceEffects()) {
     resetHands();
-    drawWave(0);
+    if (width && height) drawWave(0);
   } else if (width && !lobbyDialog.open && !document.hidden) {
     frame = requestAnimationFrame(animate);
   }
@@ -63,7 +71,7 @@ function resetHands() {
 }
 
 stage.addEventListener('pointermove', event => {
-  if (reducedMotion.matches || event.pointerType !== 'mouse') return;
+  if (reduceEffects() || event.pointerType !== 'mouse') return;
   const x = event.clientX / innerWidth - .5;
   const y = event.clientY / innerHeight - .5;
   stage.style.setProperty('--pan-x', x * 18 + 'px');
@@ -71,11 +79,23 @@ stage.addEventListener('pointermove', event => {
 });
 
 stage.addEventListener('pointerleave', resetHands);
-if (canvas) {
-  new ResizeObserver(() => {
+function refreshMotion() {
+  resetHands();
+  renderCovers();
+  if (canvas) {
     sizeWave();
     updateMotion();
-  }).observe(canvas);
+  }
+}
+
+window.addEventListener('preferencechange', ({ detail }) => {
+  if (detail === 'performanceMode') refreshMotion();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) refreshMotion();
+});
+if (canvas) {
+  new ResizeObserver(refreshMotion).observe(canvas);
   lobbyDialog.addEventListener('toggle', updateMotion);
   document.addEventListener('visibilitychange', updateMotion);
   reducedMotion.addEventListener('change', updateMotion);
@@ -99,16 +119,26 @@ const albums = [
 const reel = document.querySelector('.cover-reel');
 const coversPerRow = 12;
 
-for (let start = 0; start < albums.length; start += coversPerRow) {
-  const track = document.createElement('div');
-  track.className = 'cover-track';
-  const row = albums.slice(start, start + coversPerRow);
-  // Two identical runs let each row loop at its midpoint without a jump.
-  for (const album of row.concat(row)) {
-    const cover = new Image();
-    cover.alt = '';
-    cover.src = 'covers/' + album + '.jpg';
-    track.append(cover);
+function renderCovers() {
+  const lite = preferences.performanceMode;
+  if (reel.dataset.lite === String(lite)) return;
+  reel.dataset.lite = lite;
+  reel.replaceChildren();
+  const columns = lite ? 5 : coversPerRow;
+  const count = lite ? 10 : albums.length;
+  for (let start = 0; start < count; start += columns) {
+    const track = document.createElement('div');
+    track.className = 'cover-track';
+    const row = albums.slice(start, start + columns);
+    // Only the scrolling wall needs a second copy for the seamless loop.
+    for (const album of lite ? row : row.concat(row)) {
+      const cover = new Image();
+      cover.alt = '';
+      cover.decoding = 'async';
+      cover.src = 'covers/' + album + '.jpg';
+      track.append(cover);
+    }
+    reel.append(track);
   }
-  reel.append(track);
 }
+renderCovers();

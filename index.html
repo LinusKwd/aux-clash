@@ -8,11 +8,12 @@
   <title>AUX CLASH</title>
   <link rel="icon" href="aux-mascot.png">
   <link rel="stylesheet" href="style.css">
-  <script src="motion.js" defer></script>
   <script src="preferences.js" defer></script>
+  <script src="motion.js" defer></script>
   <script src="album-pool.js" defer></script>
   <script src="profile.js" defer></script>
   <script src="account.js" defer></script>
+  <script src="rooms.js" defer></script>
   <script src="menu.js" defer></script>
   <script src="ambience.js" defer></script>
 </head>
@@ -52,7 +53,7 @@
   <dialog id="join-dialog" aria-labelledby="title">
     <h2 id="title">Join Lobby</h2>
     <form id="entry">
-      <label for="code">Local lobby code</label>
+      <label for="code">Lobby code</label>
       <input id="code" maxlength="6" required pattern="[a-zA-Z0-9]{6}" autocomplete="off" spellcheck="false" autofocus>
       <button class="action secondary">Join Lobby</button>
     </form>

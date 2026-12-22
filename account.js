@@ -1,3 +1,18 @@
+const capacity = 10;
+const duplicateAccountMessage = 'This account is already in this lobby. Switch to the original tab or leave there first.';
+
+function accountInLobby(code, name, exceptSeat) {
+  if (!name) return false;
+  for (let i = 1; i <= capacity; i++) {
+    if (i === exceptSeat || (i > 1 && !localStorage.getItem('aux-seat-' + code + '-' + i))) continue;
+    const key = 'aux-name-' + code + '-' + i;
+    // Older tabs only store the public profile. Streamer seats have no public profile.
+    const account = localStorage.getItem(key + '-account') || JSON.parse(localStorage.getItem(key + '-profile'))?.name;
+    if (account?.toLowerCase() === name.toLowerCase()) return true;
+  }
+  return false;
+}
+
 const accountSession = (() => {
   const button = document.createElement('button');
   button.id = 'account-button';
@@ -5,7 +20,7 @@ const accountSession = (() => {
   button.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
     <circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
-    <img hidden width="24" height="24" alt=""><span>Profile</span><strong class="owner-title" hidden>Owner</strong>`;
+    <img hidden width="24" height="24" alt=""><span>Profile</span><strong class="title-badge" hidden></strong>`;
   const dialog = document.createElement('dialog');
   dialog.id = 'account-dialog';
   dialog.setAttribute('aria-labelledby', 'account-title');
@@ -21,18 +36,11 @@ const accountSession = (() => {
         stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 3-2h3m-3-3 3 3-3 3"/></svg>Random</button>
       </div>
-      <div class="locked-options">
-        ${['Lifetime stats', 'Nickname', 'Name style', 'Name color', 'Title'].map(label => `
-          <button type="button" class="locked-option">
-            <span>${label}</span>
-            <small><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/>
-              <path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>Unlocked by signing in</small>
-          </button>`).join('')}
-      </div>
-      <button class="action" id="guest-signin">Sign in for more options</button>
+      <div class="guest-benefits">Sign in to customize your name, earn titles and track your stats.</div>
+      <button class="action" id="guest-signin">Sign in</button>
     </section>
     <form id="credentials" method="post" hidden>
+      <small class="account-scope" hidden></small>
       <label>Name<input name="username" autocomplete="username" maxlength="20" required spellcheck="false" autocapitalize="none"></label>
       <label>Password<input type="password" name="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters"></label>
       <label hidden>Confirm password<input type="password" name="confirmPassword" autocomplete="new-password" maxlength="128" required disabled placeholder="Repeat your password"></label>
@@ -50,6 +58,11 @@ const accountSession = (() => {
   const toggle = dialog.querySelector('#switch-account');
   const logout = dialog.querySelector('#sign-out');
   const username = form.elements.username;
+  const scope = form.querySelector('.account-scope');
+  if (location.protocol === 'https:') {
+    scope.hidden = false;
+    scope.textContent = 'Playing online for the first time? Create an online account. Local profiles stay on your device.';
+  }
   const password = form.elements.password;
   const confirmation = form.elements.confirmPassword;
   const submit = form.querySelector('[type=submit]');
@@ -75,10 +88,9 @@ const accountSession = (() => {
     const options = guestAlbums.filter(album => album !== current);
     chooseAlbum(options[Math.floor(Math.random() * options.length)]);
   };
-  for (const option of guest.querySelectorAll('.locked-option, #guest-signin')) {
-    option.onclick = showSignIn;
-  }
+  guest.querySelector('#guest-signin').onclick = showSignIn;
   function showSignIn() {
+    if (!dialog.open) dialog.showModal();
     if (location.protocol === 'file:') {
       status.textContent = 'Open AUX CLASH at http://localhost:5500 to sign in.';
       return;
@@ -110,7 +122,7 @@ const accountSession = (() => {
     profile = data.name ? data : null;
     const { name, nickname, avatar, title, color } = data;
     const visible = name && !preferences.streamer;
-    button.querySelector('.owner-title').hidden = !visible || title !== 'Owner';
+    showTitle(button.querySelector('.title-badge'), visible ? title : '');
     const image = button.querySelector('img');
     const album = !name && guestAlbum();
     const picture = name ? avatar : album?.src;
@@ -150,7 +162,7 @@ const accountSession = (() => {
         return;
       }
       const response = await fetch('/api/account', {
-        signal: method === 'GET' ? AbortSignal.timeout(4000) : undefined,
+        signal: AbortSignal.timeout(method === 'GET' ? 15000 : 30000),
         method, headers: { 'X-Aux-Clash': 'account', 'Content-Type': 'application/json' },
         body: method === 'PUT' ? JSON.stringify(changes) : method === 'POST' ? JSON.stringify({
           action: registering ? 'register' : 'login', name: username.value, password: password.value,
@@ -161,6 +173,9 @@ const accountSession = (() => {
       if (current !== revision) return;
       if (!response.ok) {
         status.textContent = data.error || 'Account service unavailable. Please try again.';
+        if (response.status === 401 && method === 'POST' && location.protocol === 'https:') {
+          status.textContent += ' Use your online account name, not your nickname.';
+        }
         password.value = '';
         confirmation.value = '';
         if (!form.hidden) password.focus();
@@ -178,8 +193,10 @@ const accountSession = (() => {
         if (method === 'DELETE') window.dispatchEvent(new Event('signout'));
       }
       return profile;
-    } catch {
-      if (current === revision) status.textContent = 'Could not connect to the account server.';
+    } catch (error) {
+      if (current === revision) status.textContent = error.name === 'TimeoutError'
+        ? 'The account server took too long to respond. Please try again.'
+        : 'Could not connect to the account server.';
     } finally {
       if (current === revision) {
         busy = false;
@@ -240,22 +257,13 @@ const accountSession = (() => {
   // The host can leave before the other tabs render the final standings.
   // Keep each account's result until its own authenticated request succeeds.
   function queueResults(result, privatePlayerId, privateName) {
-    if (!result?.finished || !result.accounts || !result.raters || !result.songs) return;
+    if (!(result?.finished || result?.outcome?.winner) || !result.accounts || !result.raters || !result.songs) return;
     const accounts = { ...result.accounts };
     if (privateName && !accounts[privatePlayerId]) accounts[privatePlayerId] = privateName;
-    const scores = new Map();
-    for (const id of result.raters) {
-      if (accounts[id]) scores.set(accounts[id], 0);
-    }
-    let best = 0;
-    for (const song of result.songs) {
-      best = Math.max(best, song.score);
-      const name = accounts[song.owner.id];
-      if (scores.has(name)) scores.set(name, Math.max(scores.get(name), song.score));
-    }
-    for (const [name, stars] of scores) {
+    for (const record of accountResults(result, accounts)) {
+      const { name } = record;
       const key = resultPrefix + name + ':' + result.id;
-      localStorage.setItem(key, JSON.stringify({ name, roundId: result.id, stars, best }));
+      localStorage.setItem(key, JSON.stringify({ ...record, roundId: result.id }));
     }
     flushResults();
   }
@@ -325,9 +333,41 @@ const accountSession = (() => {
   function updateStats(name, stats) {
     if (profile?.name === name && !(profile.stats?.played > stats.played)) {
       profile.stats = stats;
-      renderStats(dialog.querySelector('.career-stats'), stats);
+      Object.assign(profile, rankUnlocks(stats, profile.titles.includes('Owner')));
+      loadProfile.rewards(profile);
     }
     window.dispatchEvent(new CustomEvent('profilestats', { detail: { name, stats } }));
   }
-  return { queueResults, get ready() { return ready; }, get guestAvatar() { return guestAlbum()?.src; } };
+  return { queueResults, showSignIn, get ready() { return ready; }, get name() { return profile?.name; },
+    get guestAvatar() { return guestAlbum()?.src; } };
 })();
+
+function accountResults(result, accounts) {
+  const { series, songs, raters, outcome, imposterId } = result;
+  const standings = series?.scores ?? [];
+  const records = new Map();
+  if (imposterId) {
+    for (const { owner } of standings) {
+      const name = accounts[owner.id];
+      if (!name || records.has(name)) continue;
+      const bluff = owner.id === imposterId;
+      records.set(name, { name, mode: 'imposter', stars: 0, best: 0,
+        role: bluff ? 'impostor' : 'innocent', gameWon: bluff === (outcome.winner === 'Impostor') });
+    }
+  } else {
+    const mode = series?.reverse ? 'reverse' : 'standard';
+    const best = Math.max(0, ...songs.map(song => song.score));
+    const top = Math.max(0, ...standings.map(entry => entry.score));
+    for (const id of raters) {
+      const name = accounts[id];
+      if (!name) continue;
+      const record = records.get(name) ?? { name, mode, best, stars: 0 };
+      record.stars = Math.max(record.stars, songs.find(song => song.owner.id === id)?.score ?? 0);
+      if (series && series.number === series.total) {
+        record.gameWon ||= top > 0 && standings.some(entry => entry.owner.id === id && entry.score === top);
+      }
+      records.set(name, record);
+    }
+  }
+  return records.values();
+}

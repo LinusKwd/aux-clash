@@ -78,6 +78,7 @@ function createPlayback(container) {
   }
   window.addEventListener('preferencechange', ({ detail }) => {
     if (detail === 'songs' || detail === 'muted') applyVolume();
+    if (detail === 'performanceMode' && previewTimer) startPreviewClock();
   });
 
   // Cursor's embedded browser can report "hidden" even while the game has focus.
@@ -88,6 +89,7 @@ function createPlayback(container) {
   function clearPlayer() {
     clearTimeout(timeout);
     clearInterval(previewTimer);
+    previewTimer = null;
     ready = false;
     pauseReason = null;
     const previous = youtube;
@@ -107,6 +109,7 @@ function createPlayback(container) {
   function unavailable(message) {
     clearTimeout(timeout);
     clearInterval(previewTimer);
+    previewTimer = null;
     note.textContent = message;
     versions.hidden = !canReplace;
     watch.hidden = false;
@@ -115,7 +118,14 @@ function createPlayback(container) {
     replay.hidden = pause.hidden = true;
   }
 
+  function startPreviewClock() {
+    clearInterval(previewTimer);
+    previewTimer = setInterval(updatePreview, preferences.performanceMode ? 500 : 250);
+    updatePreview();
+  }
+
   function updatePreview() {
+    if (inBackground() || (pauseReason && current.duration)) return;
     const elapsed = position();
     // YouTube often reports zero until playback actually starts.
     if (!current.duration) {
@@ -322,10 +332,7 @@ function createPlayback(container) {
             if (event.target !== youtube) return;
             ready = true;
             applyVolume();
-            if (onDuration) {
-              previewTimer = setInterval(updatePreview, 250);
-              updatePreview();
-            }
+            if (onDuration) startPreviewClock();
             // A manual selection may arrive while the iframe is still loading.
             if (onDuration && clipRequested) {
               if (!inBackground()) return playClip();

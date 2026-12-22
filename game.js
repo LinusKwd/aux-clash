@@ -1,81 +1,99 @@
-const promptThemes = new Map([
-  ["A song that makes you feel like the main character", 'confidence epic drive'],
-  ["A song for a late-night drive", 'night drive synth'],
-  ["A song with the best beat drop", 'drop energy electronic'],
-  ["A song that deserves more attention", 'hidden dreamy melody'],
-  ["A song that feels like summer", 'summer sunny dance'],
-  ["A song with an unforgettable intro", 'intro iconic groove'],
-  ["A song for the final scene of a movie", 'cinematic farewell epic'],
-  ["A song everyone knows", 'famous iconic singalong'],
-  ["A song that sounds like a final boss theme", 'battle dark epic'],
-  ["A song that gives you goosebumps", 'emotional epic cinematic'],
-  ["A song you never skip", 'catchy famous groove'],
-  ["A song that reminds you of your childhood", 'nostalgia playful famous'],
-  ["A song for a rainy night", 'sad night quiet'],
-  ["A song with perfect production", 'polished synth groove'],
-  ["A song for a fashion show", 'style groove confidence'],
-  ["A song that feels like a dream", 'dreamy floating quiet'],
-  ["A song with the best guitar solo", 'guitar rock solo'],
-  ["A song that makes everyone dance", 'dance groove party'],
-  ["A song that sounds like outer space", 'space synth floating'],
-  ["A song nobody else knows", 'hidden electronic dark'],
+// Each prompt has bot tags and a separate pool of clues.
+const promptCatalog = [
+  ["A song that makes you feel like the main character", 'confidence epic drive', 'spotlight swagger confidence entrance cinematic'],
+  ["A song for a late-night drive", 'night drive synth', 'headlights neon midnight highway solitude'],
+  ["A song with the best beat drop", 'drop energy electronic', 'impact bass suspense release adrenaline'],
+  ["A song that deserves more attention", 'hidden dreamy melody', 'discovery underrated treasure overlooked spotlight'],
+  ["A song that feels like summer", 'summer sunny dance', 'sunshine heat beach freedom golden'],
+  ["A song with an unforgettable intro", 'intro iconic groove', 'opening anticipation signature instant buildup'],
+  ["A song for the final scene of a movie", 'cinematic farewell epic', 'credits closure farewell cinematic ending'],
+  ["A song everyone knows", 'famous iconic singalong', 'anthem familiar crowd chorus iconic'],
+  ["A song that sounds like a final boss theme", 'battle dark epic', 'battle danger power epic tension'],
+  ["A song that gives you goosebumps", 'emotional epic cinematic', 'chills emotion shivers intensity haunting'],
+  ["A song you never skip", 'catchy famous groove', 'replay favorite addictive timeless catchy'],
+  ["A song that reminds you of your childhood", 'nostalgia playful famous', 'nostalgia playful memories carefree playground'],
+  ["A song for a rainy night", 'sad night quiet', 'window melancholy storm quiet midnight'],
+  ["A song with perfect production", 'polished synth groove', 'layers clarity detail polished balance'],
+  ["A song for a fashion show", 'style groove confidence', 'runway glamour confidence rhythm elegance'],
+  ["A song that feels like a dream", 'dreamy floating quiet', 'floating surreal hazy sleep soft'],
+  ["A song with the best guitar solo", 'guitar rock solo', 'strings rock spotlight electric virtuoso'],
+  ["A song that makes everyone dance", 'dance groove party', 'groove party movement rhythm energy'],
+  ["A song that sounds like outer space", 'space synth floating', 'cosmic floating distant synth mystery'],
+  ["A song nobody else knows", 'hidden electronic dark', 'secret underground discovery obscure hidden'],
 
-  ["A song to send your crush instead of confessing", 'crush love soft'],
-  ["A song for when your best friend starts feeling like more", 'crush tender warm'],
-  ["A song for the walk home after a perfect first date", 'warm love sunny'],
-  ["A song for the seconds before your first kiss", 'tender crush quiet'],
-  ["A song for sharing earbuds on the last bus home", 'soft night dreamy'],
-  ["A song for when they finally say it back", 'love joy warm'],
-  ["A song for dancing in the kitchen at midnight", 'groove love dance'],
-  ["A song for your first road trip together", 'drive summer joy'],
-  ["A song for the first hug after months apart", 'reunion love emotional'],
-  ["A song for your first dance at your wedding", 'wedding love tender'],
-  ["A song for growing old together", 'loyal love tender'],
-  ["A song for falling in love on the last day of vacation", 'summer love farewell'],
-  ["A song for loving someone who lives an ocean away", 'distance longing love'],
-  ["A song for when everyone thinks you’re dating", 'crush playful groove'],
-  ["A song for when they call you just a friend", 'longing sad crush'],
-  ["A song for a breakup when you never officially dated", 'heartbreak sad longing'],
-  ["A song for the silence after your first big fight", 'sad regret quiet'],
-  ["A song that says sorry better than a text could", 'regret heartbreak longing'],
-  ["A song for when you both know it’s the last goodbye", 'farewell heartbreak emotional'],
-  ["A song for seeing your ex with someone new", 'heartbreak jealousy dance'],
-  ["A song for typing out a message and deleting it", 'longing quiet regret'],
-  ["A song for finding an old photo of you two", 'nostalgia longing sad'],
-  ["A song for when your ex texts you at 2 a.m.", 'night heartbreak regret'],
-  ["A song for the day you realize you’re finally over them", 'movingon confidence dance'],
+  ["A song that makes all hearts weak", 'love tender emotional', 'tender warmth romance vulnerability soft'],
+  ["A song to send your crush instead of confessing", 'crush love soft', 'secret butterflies message shy longing'],
+  ["A song for when your best friend starts feeling like more", 'crush tender warm', 'trust familiar butterflies confusion closeness'],
+  ["A song for the walk home after a perfect first date", 'warm love sunny', 'glow evening butterflies footsteps hopeful'],
+  ["A song for the seconds before your first kiss", 'tender crush quiet', 'breath tension butterflies anticipation silence'],
+  ["A song for sharing earbuds on the last bus home", 'soft night dreamy', 'headphones closeness night journey quiet'],
+  ["A song for when they finally say it back", 'love joy warm', 'relief mutual joy affection finally'],
+  ["A song for dancing in the kitchen at midnight", 'groove love dance', 'domestic playful groove night spontaneous'],
+  ["A song for your first road trip together", 'drive summer joy', 'journey freedom adventure sunshine romance'],
+  ["A song for the first hug after months apart", 'reunion love emotional', 'reunion warmth relief distance embrace'],
+  ["A song for your first dance at your wedding", 'wedding love tender', 'promise forever slow celebration romance'],
+  ["A song for growing old together", 'loyal love tender', 'forever time loyalty memories devotion'],
+  ["A song for falling in love on the last day of vacation", 'summer love farewell', 'sunset fleeting goodbye summer bittersweet'],
+  ["A song for loving someone who lives an ocean away", 'distance longing love', 'distance longing horizon separation patience'],
+  ["A song for when everyone thinks you’re dating", 'crush playful groove', 'rumors chemistry playful denial friendship'],
+  ["A song for when they call you just a friend", 'longing sad crush', 'rejection longing friendship disappointment unrequited'],
+  ["A song for a breakup when you never officially dated", 'heartbreak sad longing', 'undefined heartbreak almost loss confusion'],
+  ["A song for the silence after your first big fight", 'sad regret quiet', 'tension regret distance conflict quiet'],
+  ["A song that says sorry better than a text could", 'regret heartbreak longing', 'apology regret healing forgiveness vulnerability'],
+  ["A song for when you both know it’s the last goodbye", 'farewell heartbreak emotional', 'ending closure farewell acceptance sadness'],
+  ["A song for seeing your ex with someone new", 'heartbreak jealousy dance', 'jealousy replacement heartbreak unexpected awkward'],
+  ["A song for typing out a message and deleting it", 'longing quiet regret', 'hesitation silence doubt unsent longing'],
+  ["A song for finding an old photo of you two", 'nostalgia longing sad', 'nostalgia memories past faded bittersweet'],
+  ["A song for when your ex texts you at 2 a.m.", 'night heartbreak regret', 'temptation midnight history confusion unexpected'],
+  ["A song for the day you realize you’re finally over them", 'movingon confidence dance', 'freedom healing confidence release independence'],
 
-  ["A song for walking out into a sold-out stadium", 'stadium epic energy'],
-  ["A song for the last penalty in a World Cup final", 'tension battle focus'],
-  ["A song for scoring the winner in stoppage time", 'victory stadium joy'],
-  ["A song for a comeback when everyone counted you out", 'comeback confidence battle'],
-  ["A song for the final lap with your rival right behind you", 'speed tension drive'],
-  ["A song for landing a trick after 100 failed attempts", 'victory energy comeback'],
-  ["A song for the moment the roller coaster drops", 'drop speed energy'],
-  ["A song for breaking through the clouds at sunrise", 'uplifting floating epic'],
-  ["A song for coming out of a tunnel into neon city lights", 'synth night drive'],
-  ["A song for the first glimpse of the ocean on a road trip", 'summer drive sunny'],
-  ["A song for watching lightning from a hotel balcony", 'dark night cinematic'],
-  ["A song for seeing the northern lights for the first time", 'dreamy space cinematic'],
-  ["A song for floating alone above Earth", 'floating space quiet'],
-  ["A song for the moment a spaceship enters a black hole", 'space dark tension'],
-  ["A song for a villain taking the throne", 'power dark epic'],
-  ["A song for when the hero switches sides", 'dark battle cinematic'],
-  ["A song for a slow-motion walk away from an explosion", 'confidence power rock'],
-  ["A song for a rooftop chase through a city at night", 'speed night tension'],
-  ["A song for a dance battle you got dragged into", 'groove dance party'],
-  ["A song for when the power comes back on at a concert", 'energy drop stadium'],
-  ["A song for 50,000 fans to sing without the artist", 'singalong famous stadium'],
-  ["A song for the first fireworks of the new year", 'joy epic party'],
-  ["A song for when the whole squad gets back together", 'reunion party joy'],
-  ["A song for a summer montage filmed on an old camcorder", 'summer nostalgia sunny'],
-  ["A song for the last night before everyone moves away", 'farewell nostalgia friendship'],
-  ["A song for walking out of school for the last time", 'freedom nostalgia victory'],
-  ["A song for the first night in your own apartment", 'freedom sunny quiet'],
-  ["A song for missing the last train with your best friend", 'friendship playful night'],
-  ["A song for the ride home after the best night of your life", 'drive night nostalgia'],
-  ["A song for the last five minutes before the world ends", 'cinematic farewell emotional']
-]);
+  ["A song for walking out into a sold-out stadium", 'stadium epic energy', 'entrance crowd roar spotlight adrenaline'],
+  ["A song for the last penalty in a World Cup final", 'tension battle focus', 'pressure silence focus tension decisive'],
+  ["A song for scoring the winner in stoppage time", 'victory stadium joy', 'victory celebration dramatic triumph crowd'],
+  ["A song for a comeback when everyone counted you out", 'comeback confidence battle', 'resilience redemption strength triumph defiance'],
+  ["A song for the final lap with your rival right behind you", 'speed tension drive', 'speed pursuit pressure focus engines'],
+  ["A song for landing a trick after 100 failed attempts", 'victory energy comeback', 'persistence victory relief practice breakthrough'],
+  ["A song for the moment the roller coaster drops", 'drop speed energy', 'gravity scream thrill adrenaline falling'],
+  ["A song for breaking through the clouds at sunrise", 'uplifting floating epic', 'light soaring hope golden freedom'],
+  ["A song for coming out of a tunnel into neon city lights", 'synth night drive', 'neon speed skyline electric night'],
+  ["A song for the first glimpse of the ocean on a road trip", 'summer drive sunny', 'horizon blue freedom breeze arrival'],
+  ["A song for watching lightning from a hotel balcony", 'dark night cinematic', 'storm distant thunder dramatic night'],
+  ["A song for seeing the northern lights for the first time", 'dreamy space cinematic', 'wonder colors sky magic glowing'],
+  ["A song for floating alone above Earth", 'floating space quiet', 'weightless silence isolation orbit distance'],
+  ["A song for the moment a spaceship enters a black hole", 'space dark tension', 'gravity darkness unknown danger distortion'],
+  ["A song for a villain taking the throne", 'power dark epic', 'power darkness crown sinister triumph'],
+  ["A song for when the hero switches sides", 'dark battle cinematic', 'betrayal twist conflict darkness transformation'],
+  ["A song for a slow-motion walk away from an explosion", 'confidence power rock', 'swagger fire cinematic chaos confidence'],
+  ["A song for a rooftop chase through a city at night", 'speed night tension', 'pursuit speed danger skyline adrenaline'],
+  ["A song for a dance battle you got dragged into", 'groove dance party', 'challenge groove competition spontaneous rhythm'],
+  ["A song for when the power comes back on at a concert", 'energy drop stadium', 'return energy crowd lights release'],
+  ["A song for 50,000 fans to sing without the artist", 'singalong famous stadium', 'chorus unity voices crowd anthem'],
+  ["A song for the first fireworks of the new year", 'joy epic party', 'celebration midnight sparks countdown beginnings'],
+  ["A song for when the whole squad gets back together", 'reunion party joy', 'reunion friendship joy chaos familiar'],
+  ["A song for a summer montage filmed on an old camcorder", 'summer nostalgia sunny', 'nostalgia sunshine vintage memories carefree'],
+  ["A song for the last night before everyone moves away", 'farewell nostalgia friendship', 'farewell friendship bittersweet memories change'],
+  ["A song for walking out of school for the last time", 'freedom nostalgia victory', 'freedom ending youth nostalgia relief'],
+  ["A song for the first night in your own apartment", 'freedom sunny quiet', 'independence quiet freedom beginning solitude'],
+  ["A song for missing the last train with your best friend", 'friendship playful night', 'adventure laughter delay friendship midnight'],
+  ["A song for the ride home after the best night of your life", 'drive night nostalgia', 'afterglow memories journey euphoria night'],
+  ["A song for the last five minutes before the world ends", 'cinematic farewell emotional', 'countdown farewell urgency chaos acceptance']
+];
+const promptThemes = new Map(promptCatalog);
+const cluePools = new Map(promptCatalog.map(([prompt, , words]) => [prompt, words.split(' ')]));
+
+function drawClue(prompt) {
+  const key = 'aux-clues-' + prompts.indexOf(prompt);
+  const used = (sessionStorage.getItem(key) || '').split(' ');
+  const pool = cluePools.get(prompt);
+  let choices = pool.filter(word => !used.includes(word));
+  if (!choices.length) {
+    choices = pool.filter(word => word !== used.at(-1));
+    used.length = 0;
+  }
+  const clue = choices[Math.floor(Math.random() * choices.length)];
+  sessionStorage.setItem(key, [...used, clue].join(' ').trim());
+  return clue;
+}
 const prompts = [...promptThemes.keys()];
 
 // Searchable offline selection. The video itself always plays on YouTube.
@@ -243,6 +261,12 @@ function searchDemo(term) {
 const game = document.querySelector('#game');
 const lobby = document.querySelector('.lobby-shell');
 const vote = document.querySelector('#vote');
+const deduction = document.querySelector('#deduction');
+const roleCard = document.querySelector('#role-card');
+const ballotTime = document.querySelector('#ballot-time');
+const suspects = document.querySelector('#suspects');
+const verdict = document.querySelector('#verdict');
+const ballotProgress = document.querySelector('#ballot-progress');
 const keep = document.querySelector('#keep');
 const skip = document.querySelector('#skip');
 const voteDuration = 15000;
@@ -258,7 +282,11 @@ const skipResults = document.querySelector('#skip-results');
 const encoreVote = document.querySelector('#encore-vote');
 const playBest = document.querySelector('#play-best');
 const encoreCountdown = document.querySelector('#encore-countdown');
-const backToLobby = document.querySelector('.round-actions .close');
+const gameEnd = document.querySelector('#game-end');
+const backToLobby = document.querySelector('#back-lobby');
+const playAgain = document.querySelector('#play-again');
+const hostWait = document.querySelector('#host-wait');
+const leaveGame = document.querySelector('#leave-game');
 const revealDuration = 2400;
 const resultsDuration = 15000;
 const voteFraction = 0.6;
@@ -290,6 +318,11 @@ const clipStart = document.querySelector('#clip-start');
 const manualStart = document.querySelector('#manual-start');
 const manualSeconds = manualStart.querySelector('input');
 const rating = document.querySelector('#rating');
+const clipVote = document.querySelector('#clip-vote');
+const skipClip = document.querySelector('#skip-clip');
+const clipVotes = document.querySelector('#clip-votes');
+const promptForm = document.querySelector('#write-prompt');
+const promptInput = document.querySelector('#prompt-text');
 
 let remaining = [];
 let round;
@@ -311,8 +344,31 @@ function finishTransition() {
   lobby.inert = game.inert = false;
 }
 
+window.addEventListener('preferencechange', ({ detail }) => {
+  if (detail !== 'performanceMode' || !preferences.performanceMode) return;
+  for (const flake of game.querySelectorAll('.confetti')) {
+    for (const animation of flake.getAnimations()) animation.cancel();
+    flake.remove();
+  }
+  if (game.inert) displayLobby();
+});
+
+// Keep deadlines shared across tabs. Static displays only need a tick when
+// the whole second changes, even when the setting changes during a round.
+function scheduleClock(update, deadline, step) {
+  const left = deadline - Date.now();
+  if (left <= 0) return;
+  const delay = preferences.performanceMode ? left % 1000 || 1000 : Math.min(step, left);
+  timer = setTimeout(() => {
+    scheduleClock(update, deadline, step);
+    update();
+  }, delay);
+}
+
 function resetRound() {
-  clearInterval(timer);
+  clipVote.hidden = true;
+  promptForm.hidden = true;
+  clearTimeout(timer);
   clearTimeout(revealTimer);
   stopDrumroll?.();
   stopDrumroll = null;
@@ -333,7 +389,7 @@ function resetRound() {
 }
 
 function readRoom() {
-  const value = localStorage.getItem(lobbyKey);
+  const value = roomStore.getItem(lobbyKey);
   if (!value || value === 'waiting') return value;
   // Older lobbies store just the prompt.
   if (!value.startsWith('{')) return { prompt: value };
@@ -347,7 +403,7 @@ function displayLobby() {
     !vote.hidden && round?.id === current.id;
   resetRound();
   if (current && !playerName) return;
-  if ((starting || selecting) && !document.hidden && !reducedMotion.matches) {
+  if ((starting || selecting) && !document.hidden && !reduceEffects()) {
     const startsAt = starting ? current.voteEnds - voteDuration : current.pickStartsAt;
     const duration = startsAt - Date.now();
     // Late tabs go straight to the current screen instead of replaying the transition.
@@ -396,11 +452,14 @@ function transitionToRound(current, starting, startsAt, duration) {
 }
 
 function soloLobby() {
-  return !guestSeats.some(i => localStorage.getItem(seatPrefix + i));
+  return !guestSeats.some(i => roomStore.getItem(seatPrefix + i));
 }
 
 function updateStartLabel(current) {
-  if (current === 'waiting' && hosting && soloLobby()) {
+  start.disabled = current === 'waiting' && gameMode.value === 'imposter' && imposterSeats().length < 3;
+  if (start.disabled) {
+    start.innerHTML = '<span>Start game<small>Imposter requires 3+ players</small></span>';
+  } else if (current === 'waiting' && hosting && soloLobby()) {
     start.innerHTML = '<span>Against bot<small>Multiplayer requires 2+ players</small></span>';
   } else {
     start.textContent = current === 'waiting' ? 'Start game' : 'Rejoin game';
@@ -423,11 +482,32 @@ function renderRoom(current) {
   }
   settings.close();
   title.textContent = 'Lobby';
-  statusText.textContent = current.prompt;
+  statusText.textContent = current.imposterId ? '' : current.prompt;
   if (current.id) {
     round = current;
     title.dataset.progress = round.series ? 'Round ' + round.series.number + ' / ' + round.series.total : '';
     vote.hidden = !round.voteEnds;
+    if (round.imposterId) {
+      if (round.outcome?.winner && !hosting && preferences.streamer && seatAccount &&
+          round.series.scores.some(entry => entry.owner.id === playerId)) {
+        accountSession.queueResults(round, playerId, seatAccount);
+      }
+      if (round.ballotEnds || round.outcome) return showDeduction();
+      if (!round.songs) {
+        if (!round.raters.includes(playerId)) {
+          title.textContent = 'Spectating';
+          statusText.textContent = 'Waiting for the picks';
+          // Other picks arrive through storage events, including for an eliminated host.
+          if (hosting) {
+            timer = setTimeout(updateCount, Math.max(0, round.deadline - Date.now()));
+            updateCount();
+          }
+          return;
+        }
+        if (Date.now() < round.pickStartsAt) return showIntro();
+        statusText.textContent = rolePrompt(round, playerId);
+      }
+    }
     if (round.finished) {
       // Streamer accounts are deliberately absent from the shared roster.
       if (!hosting && preferences.streamer && seatAccount && round.raters?.includes(playerId)) {
@@ -437,9 +517,10 @@ function renderRoom(current) {
       return;
     }
     if (round.voteEnds) {
-      title.textContent = 'Your prompt';
+      title.textContent = round.track ? 'Your song' : 'Your prompt';
+      vote.setAttribute('aria-label', round.track ? 'Song vote' : 'Prompt vote');
       next.hidden = true;
-      timer = setInterval(updateVoteClock, 100);
+      scheduleClock(updateVoteClock, round.voteEnds, 100);
       updateVoteClock();
       updateVote();
       return;
@@ -450,15 +531,17 @@ function renderRoom(current) {
     listening.hidden = !round.songs;
     if (round.songs) {
       showSong();
+    } else if (round.track) {
+      writePrompt();
     } else {
       if (location.protocol !== 'file:') loadYouTubeAPI();
       title.textContent = 'Pick a song';
       search.hidden = false;
       next.hidden = true;
-      timer = setInterval(updateClock, 250);
+      scheduleClock(updateClock, round.deadline, 1000);
       updateClock();
       if (round.songs || search.hidden) return;
-      const saved = localStorage.getItem('aux-pick-' + round.id + '-' + playerId);
+      const saved = roomStore.getItem('aux-pick-' + round.id + '-' + playerId);
       if (saved) showPick(JSON.parse(saved));
       else findSongs();
       updateCount();
@@ -467,7 +550,13 @@ function renderRoom(current) {
 }
 
 function showPage(playing) {
-  if (playing) playerProfile.close();
+  gameEnd.hidden = true;
+  roleCard.hidden = true;
+  deduction.hidden = true;
+  if (playing) {
+    playerProfile.close();
+    document.querySelector('#game-guide').close();
+  }
   lobby.hidden = playing;
   game.hidden = !playing;
   game.classList.remove('finale', 'drumroll', 'encore');
@@ -490,15 +579,15 @@ function voteKey(id) {
 function clearVotes() {
   if (!round?.voteEnds) return;
   const prefix = voteKey('');
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith(prefix)) localStorage.removeItem(key);
+  for (const key of Object.keys(onlineRooms ? roomStore.data : roomStore)) {
+    if (key.startsWith(prefix)) roomStore.removeItem(key);
   }
 }
 
 function castVote(choice) {
   const current = readRoom();
   if (!round?.voteEnds || Date.now() >= round.voteEnds || current?.id !== round.id || !current.voteEnds) return;
-  localStorage.setItem(voteKey(hosting ? 'host' : playerId), choice);
+  roomStore.setItem(voteKey(hosting ? 'host' : playerId), choice);
   updateVote();
 }
 
@@ -510,7 +599,7 @@ function updateVoteClock() {
   document.querySelector('#vote-clock').textContent = Math.ceil(left / 1000) + 's';
   document.querySelector('#time-left').value = left;
   if (!left) {
-    clearInterval(timer);
+    clearTimeout(timer);
     if (hosting) updateVote();
   }
 }
@@ -519,20 +608,20 @@ function updateVote() {
   if (!round?.voteEnds) return;
   const voters = ['host'];
   for (let i = 2; i <= capacity; i++) {
-    const id = localStorage.getItem(seatPrefix + i);
+    const id = roomStore.getItem(seatPrefix + i);
     if (id) voters.push(id);
   }
-  const votes = voters.map(id => localStorage.getItem(voteKey(id)));
+  const votes = voters.map(id => roomStore.getItem(voteKey(id)));
   const needed = Math.ceil(voters.length * voteFraction);
   const keeps = votes.filter(choice => choice === 'keep').length;
   const skips = votes.filter(choice => choice === 'skip').length;
-  const mine = localStorage.getItem(voteKey(hosting ? 'host' : playerId));
+  const mine = roomStore.getItem(voteKey(hosting ? 'host' : playerId));
   keep.setAttribute('aria-pressed', mine === 'keep');
   skip.setAttribute('aria-pressed', mine === 'skip');
   keep.querySelector('span').textContent = keeps;
   skip.querySelector('span').textContent = skips;
   const hint = document.querySelector('#threshold');
-  const text = 'Keep to start now or Skip for a new prompt. ' + needed + ' of ' + voters.length + ' must agree (60%).';
+  const text = 'Keep to start now or Skip for a new ' + (round.track ? 'song' : 'prompt') + '. ' + needed + ' of ' + voters.length + ' must agree (60%).';
   if (hint.textContent !== text) hint.textContent = text;
 
   // Only the host publishes a phase change, including when a guest casts the deciding vote.
@@ -543,7 +632,7 @@ function updateVote() {
     advanceRound({ skipped: true });
   } else {
     // All tabs share one start time, so the transition costs no picking time.
-    round.pickStartsAt = Math.min(now, round.voteEnds) + (reducedMotion.matches ? 0 : flightDuration);
+    round.pickStartsAt = Math.min(now, round.voteEnds) + (reduceEffects() ? 0 : flightDuration);
     round.deadline = round.pickStartsAt + round.pickSeconds * 1000;
     delete round.voteEnds;
     publishRound();
@@ -553,13 +642,14 @@ function updateVote() {
 // A separate key per tab avoids overwriting another player's choice.
 function submissionKeys() {
   if (!round) return [];
-  return Object.keys(localStorage).filter(key =>
+  return Object.keys(onlineRooms ? roomStore.data : roomStore).filter(key =>
     key.startsWith('aux-pick-' + round.id + '-') || key.startsWith('aux-stars-' + round.id + '-') ||
-    key.startsWith(resultsVoteKey('')));
+    key.startsWith('aux-clip-vote-' + round.id + '-') ||
+    key.startsWith(resultsVoteKey('')) || key.startsWith(ballotKey('')));
 }
 
 function clearPicks() {
-  for (const key of submissionKeys()) localStorage.removeItem(key);
+  for (const key of submissionKeys()) roomStore.removeItem(key);
 }
 
 function activePlayers(accounts) {
@@ -571,30 +661,83 @@ function activePlayers(accounts) {
   }
   addPlayer(round.hostId, 1);
   for (let i = 2; i <= capacity; i++) {
-    const id = localStorage.getItem(seatPrefix + i);
+    const id = roomStore.getItem(seatPrefix + i);
     if (id) addPlayer(id, i);
   }
   return players;
 }
 
+function writePrompt() {
+  title.textContent = 'Write a prompt';
+  picker.hidden = rating.hidden = true;
+  listening.hidden = promptForm.hidden = false;
+  const saved = JSON.parse(roomStore.getItem('aux-pick-' + round.id + '-' + playerId));
+  promptInput.value = saved?.promptText || '';
+  promptForm.querySelector('button').textContent = saved ? 'Update prompt' : 'Submit prompt';
+  promptForm.querySelector('small').textContent = saved ? 'Prompt submitted' : '';
+  playback.show(round.track, { clipSeconds: round.clipSeconds });
+  scheduleClock(updateClock, round.deadline, 1000);
+  updateClock();
+  updateCount();
+}
+
+promptForm.onsubmit = event => {
+  event.preventDefault();
+  const promptText = promptInput.value.trim();
+  if (!round?.track || round.songs || Date.now() >= round.deadline || readRoom()?.id !== round.id) return;
+  if (!promptText) {
+    promptInput.focus();
+    return;
+  }
+  roomStore.setItem('aux-pick-' + round.id + '-' + playerId, JSON.stringify({ promptText }));
+  promptForm.querySelector('button').textContent = 'Update prompt';
+  promptForm.querySelector('small').textContent = 'Prompt submitted';
+  updateCount();
+};
+
+function addBotPrompt(songs, owner) {
+  const { theme } = round.track;
+  const matches = prompts.filter(prompt => promptThemes.get(prompt).split(' ').includes(theme));
+  const pool = matches.length ? matches : prompts;
+  const promptText = pool[Math.floor(Math.random() * pool.length)];
+  for (const pick of songs) {
+    const words = new Set(normalize(pick.promptText).split(' ').filter(Boolean));
+    const related = [theme, ...(titleThemes[theme] || '').split(' ')].some(word => word && words.has(word));
+    pick.score = Math.min(5, Math.min(4, Math.ceil(words.size / 2)) + Number(related));
+  }
+  songs.push({ ...round.track, promptText, owner, score: 0 });
+}
+
 function updateCount() {
   if (!round?.deadline || round.songs) return;
+  if (round.imposterId && Date.now() < round.pickStartsAt) return;
   const accounts = {};
-  const players = activePlayers(accounts);
+  let players = activePlayers(accounts);
+  if (round.imposterId) {
+    players = players.filter(person => round.raters.includes(person.id));
+    if (players.length !== round.raters.length) return;
+  }
   const songs = [];
   for (const participant of players) {
-    const value = localStorage.getItem('aux-pick-' + round.id + '-' + participant.id);
-    if (value) songs.push({ ...JSON.parse(value), owner: participant, score: 0 });
+    const value = roomStore.getItem('aux-pick-' + round.id + '-' + participant.id);
+    if (!value) continue;
+    const pick = JSON.parse(value);
+    if (round.track && !pick.promptText?.trim()) continue;
+    songs.push({ ...pick, ...round.track, owner: participant, score: 0 });
   }
-  document.querySelector('#pick-count').textContent = songs.length + ' / ' + players.length + ' songs submitted';
+  document.querySelector('#pick-count').textContent = songs.length + ' / ' + players.length +
+    (round.track ? ' prompts submitted' : ' songs submitted');
   if (!hosting || (songs.length < players.length && Date.now() < round.deadline)) return;
   if (round.series?.againstBot) {
     const owner = { id: 'bot', name: 'Aux Bot', avatar: 'aux-mascot.png' };
-    const themes = promptThemes.get(round.prompt)?.split(' ') ?? [];
-    const pick = botPick(themes, songs, round.series);
-    for (const song of songs) song.score = botRating(themes, song);
-    const startSeconds = round.clipSeconds > 60 ? pick.longCue : pick.cue;
-    songs.push({ ...pick, startSeconds, owner, score: 0 });
+    if (round.track) addBotPrompt(songs, owner);
+    else {
+      const themes = promptThemes.get(round.prompt)?.split(' ') ?? [];
+      const pick = botPick(themes, songs, round.series);
+      for (const song of songs) song.score = botRating(themes, song);
+      const startSeconds = round.clipSeconds > 60 ? pick.longCue : pick.cue;
+      songs.push({ ...pick, startSeconds, owner, score: 0 });
+    }
     players.push(owner);
   }
   for (let i = songs.length - 1; i > 0; i--) {
@@ -602,7 +745,9 @@ function updateCount() {
     [songs[i], songs[j]] = [songs[j], songs[i]];
   }
   round.songs = songs;
-  round.accounts = accounts;
+  // Keep the original team for the final verdict, including eliminated players.
+  if (round.imposterId) round.series.accounts ??= accounts;
+  round.accounts = round.series?.accounts ?? accounts;
   round.raters = players.filter(person => person.id !== 'bot').map(person => person.id);
   if (round.series) {
     for (const owner of players) {
@@ -612,7 +757,7 @@ function updateCount() {
     }
   }
   round.index = 0;
-  if (!songs.length) return finishRound();
+  if (!songs.length) return round.imposterId ? beginBallot() : finishRound();
   publishRound();
 }
 
@@ -622,7 +767,13 @@ function updateClock() {
   clock.textContent = formatTime(seconds);
   clock.classList.toggle('ending', seconds <= 10);
   if (!seconds) {
-    clearInterval(timer);
+    clearTimeout(timer);
+    if (round.track) {
+      promptForm.hidden = true;
+      title.textContent = 'Collecting prompts…';
+      updateCount();
+      return;
+    }
     cancelSearch();
     closePreview();
     title.textContent = 'Pick a song';
@@ -748,7 +899,7 @@ document.querySelector('#lock-pick').onclick = () => {
   if (!draft || !round || current?.id !== round.id || current.songs || Date.now() >= round.deadline) return;
   const song = draft;
   closePreview();
-  localStorage.setItem('aux-pick-' + round.id + '-' + playerId, JSON.stringify(song));
+  roomStore.setItem('aux-pick-' + round.id + '-' + playerId, JSON.stringify(song));
   showPick(song);
   updateCount();
 };
@@ -863,15 +1014,53 @@ search.onsubmit = event => {
 
 function showSong() {
   const song = round.songs[round.index];
-  title.textContent = 'Song ' + (round.index + 1) + ' / ' + round.songs.length + ' · ' + clipRange(song, round.clipSeconds);
-  statusText.textContent = song.title + ' · ' + song.artist;
+  const progress = (round.index + 1) + ' / ' + round.songs.length;
+  title.textContent = round.track ? 'Prompt ' + progress + ' · ' + round.prompt
+    : 'Song ' + progress + ' · ' + clipRange(song, round.clipSeconds);
+  statusText.textContent = song.promptText || song.title + ' · ' + song.artist;
   const currentPick = document.querySelector('#current-pick');
   currentPick.hidden = Boolean(round.series?.anonymousPicks);
   if (currentPick.hidden) currentPick.replaceChildren();
   else displayPlayerName(currentPick, song.owner, true);
   next.hidden = true;
-  playback.show(song, { isHost: hosting, clipSeconds: round.clipSeconds });
+  playback.show(song, { isHost: hosting && !round.track, clipSeconds: round.clipSeconds });
+  if (round.imposterId) {
+    rating.hidden = true;
+    clipVote.hidden = false;
+    updateClipVotes();
+    return;
+  }
   updateRatings();
+}
+
+function clipVoteKey(id) {
+  return 'aux-clip-vote-' + round.id + '-' + round.index + '-' + id;
+}
+
+function votingOnClip(state) {
+  return state?.imposterId && state.songs?.[state.index] && !state.ballotEnds && !state.outcome;
+}
+
+skipClip.onclick = () => {
+  const current = readRoom();
+  if (!votingOnClip(current) || current.id !== round?.id || current.index !== round.index ||
+      !current.raters.includes(playerId)) return;
+  const key = clipVoteKey(playerId);
+  if (roomStore.getItem(key)) roomStore.removeItem(key);
+  else roomStore.setItem(key, 'skip');
+  updateClipVotes();
+};
+
+function updateClipVotes() {
+  if (!votingOnClip(round)) return;
+  const needed = Math.ceil(round.raters.length * voteFraction);
+  const votes = round.raters.filter(id => roomStore.getItem(clipVoteKey(id)) === 'skip').length;
+  const mine = roomStore.getItem(clipVoteKey(playerId)) === 'skip';
+  skipClip.hidden = !round.raters.includes(playerId);
+  skipClip.setAttribute('aria-pressed', mine);
+  skipClip.textContent = mine ? '✓ Skip voted' : 'Skip clip';
+  clipVotes.textContent = votes + ' / ' + needed + ' votes needed · 60%';
+  if (hosting && votes >= needed) finishSong();
 }
 
 function ratingKey(id) {
@@ -882,8 +1071,8 @@ function submitRating(value) {
   const current = readRoom();
   if (!round?.songs || current?.id !== round.id || current.index !== round.index || current.finished ||
       !round.raters.includes(playerId) || round.songs[round.index].owner.id === playerId ||
-      !Number.isInteger(value) || value < 1 || value > 5 || localStorage.getItem(ratingKey(playerId))) return;
-  localStorage.setItem(ratingKey(playerId), String(value));
+      !Number.isInteger(value) || value < 1 || value > 5 || roomStore.getItem(ratingKey(playerId))) return;
+  roomStore.setItem(ratingKey(playerId), String(value));
   updateRatings();
 }
 
@@ -896,7 +1085,7 @@ for (let value = 1; value <= 5; value++) {
 }
 
 function updateRatings() {
-  if (!round?.songs || round.finished) return;
+  if (!round?.songs || round.finished || round.imposterId) return;
   const song = round.songs[round.index];
   // Freeze the voter list at the start of playback. A new tab cannot vote on only part of a round.
   const active = new Set(activePlayers().map(person => person.id));
@@ -904,26 +1093,28 @@ function updateRatings() {
   const scores = [];
   let pending = 0;
   for (const id of eligible) {
-    const value = Number(localStorage.getItem(ratingKey(id)));
+    const value = Number(roomStore.getItem(ratingKey(id)));
     if (Number.isInteger(value) && value >= 1 && value <= 5) scores.push(value);
     else if (active.has(id)) pending++;
   }
-  const mine = Number(localStorage.getItem(ratingKey(playerId)));
+  const mine = Number(roomStore.getItem(ratingKey(playerId)));
   const ownSong = song.owner.id === playerId;
   stars.hidden = !eligible.includes(playerId);
   Array.from(stars.children).forEach((button, i) => {
     button.disabled = stars.hidden || Boolean(mine);
     button.classList.toggle('filled', i < mine);
   });
-  document.querySelector('#rate-title').textContent = ownSong ? 'Your pick · No self-rating'
-    : stars.hidden ? 'You can vote next round' : mine ? 'Your rating' : 'Rate this song';
+  const item = round.track ? 'prompt' : 'song';
+  stars.setAttribute('aria-label', 'Rate this ' + item);
+  document.querySelector('#rate-title').textContent = ownSong ? (round.track ? 'Your prompt' : 'Your pick') + ' · No self-rating'
+    : stars.hidden ? 'You can vote next round' : mine ? 'Your rating' : 'Rate this ' + item;
   document.querySelector('#rating-progress').textContent = scores.length + ' / ' + (scores.length + pending) + ' ratings';
   if (!hosting || pending) return;
   if (!scores.length) {
     document.querySelector('#rating-progress').textContent = round.series?.againstBot
       ? 'Aux Bot gave you ' + song.score + ' / 5 stars'
-      : 'No other players available to rate this song.';
-    next.textContent = round.index + 1 === round.songs.length ? 'Show results' : 'Next song';
+      : 'No other players available to rate this ' + item + '.';
+    next.textContent = round.index + 1 === round.songs.length ? 'Show results' : 'Next ' + item;
     next.hidden = !picker.hidden;
     return;
   }
@@ -933,10 +1124,11 @@ function updateRatings() {
 
 function finishSong() {
   if (round.index + 1 === round.songs.length) {
+    if (round.imposterId) return beginBallot();
     finishRound();
   } else {
     round.index++;
-    localStorage.setItem(lobbyKey, JSON.stringify(round));
+    roomStore.setItem(lobbyKey, JSON.stringify(round));
     if (picker.hidden) showSong();
     else displayLobby();
   }
@@ -946,7 +1138,6 @@ function finishSong() {
 function finishRound() {
   if (!hosting || round.finished) return;
   round.finished = true;
-  accountSession.queueResults(round, playerId, preferences.streamer && seatAccount);
   const series = round.series;
   if (series) {
     for (const entry of series.scores) {
@@ -964,18 +1155,29 @@ function finishRound() {
       round.encoreAt = round.revealAt + resultsDuration;
     }
   }
+  accountSession.queueResults(round, playerId, preferences.streamer && seatAccount);
   publishRound();
 }
 
-function resultEntry(song, rank) {
+function resultEntry(song, rank, onPodium) {
+  if (song.promptText) {
+    song = { ...song, title: song.promptText, artist: song.title + ' · ' + song.artist };
+  }
   const entry = document.querySelector('#result-entry').content.firstElementChild.cloneNode(true);
   entry.dataset.rank = rank;
-  const cover = song.id ? songThumbnail(song) : new Image();
-  if (!song.id) {
-    cover.alt = '';
-    cover.src = 'aux-mascot.png';
+  const sleeve = entry.querySelector('.record-sleeve');
+  if (onPodium || !song.id) {
+    const picture = new Image();
+    picture.alt = '';
+    const avatar = onPodium && song.owner.avatar;
+    if (avatar) {
+      picture.addEventListener('error', () => { picture.src = 'aux-mascot.png'; }, { once: true });
+    }
+    picture.src = avatar || 'aux-mascot.png';
+    sleeve.append(picture);
+  } else {
+    sleeve.append(songThumbnail(song));
   }
-  entry.querySelector('.record-sleeve').append(cover);
   const player = entry.querySelector('b');
   displayPlayerName(player, song.owner);
   entry.querySelector('small').hidden = song.owner.id !== playerId;
@@ -991,16 +1193,23 @@ function resultEntry(song, rank) {
   return entry;
 }
 
+function showGameEnd() {
+  gameEnd.hidden = false;
+  backToLobby.hidden = playAgain.hidden = !hosting;
+  hostWait.hidden = leaveGame.hidden = hosting;
+  playAgain.disabled = Boolean(round.imposterId && imposterSeats().length < 3);
+  playAgain.textContent = playAgain.disabled ? 'Need 3+ players' : 'Play Again';
+}
+
 function showResults() {
+  document.querySelector('#best-label').textContent = round.track ? 'Best prompt' : 'Play best song';
   const intermediate = Boolean(round.nextAt);
   const voting = intermediate || Boolean(round.encoreAt);
   seriesBar.hidden = !intermediate;
   countdown.hidden = !intermediate;
   skipResults.hidden = !intermediate;
   encoreVote.hidden = !round.encoreAt;
-  backToLobby.hidden = voting;
-  next.hidden = !hosting || voting;
-  next.textContent = 'Play again';
+  if (!voting) showGameEnd();
   if (round.encore) return showEncore();
   renderScores(!intermediate && Boolean(round.series));
   if (!voting) return;
@@ -1016,7 +1225,7 @@ function showResults() {
       statusText.replaceChildren(...announcement);
       for (const leader of leaders) {
         leader.inert = false;
-        if (!reducedMotion.matches && leader.closest('#podium')) celebrate(leader);
+        if (!reduceEffects() && leader.closest('#podium')) celebrate(leader);
       }
       startResultsVote();
     }, remainingMs);
@@ -1045,7 +1254,8 @@ function celebrate(leader) {
 }
 
 function startResultsVote() {
-  timer = setInterval(updateResultsClock, 200);
+  if (round.encoreAt) showGameEnd();
+  scheduleClock(updateResultsClock, round.nextAt || round.encoreAt, 1000);
   updateResultsClock();
   updateResultsVotes();
 }
@@ -1055,10 +1265,10 @@ function showEncore() {
     .sort((a, b) => b.score - a.score || a.roundNumber - b.roundNumber)[0];
   game.classList.add('encore');
   title.dataset.progress = '';
-  title.textContent = 'Song of the game';
-  document.title = 'Song of the game · AUX CLASH';
-  statusText.textContent = song.title;
-  document.querySelector('#result-prompt').textContent = song.artist;
+  title.textContent = round.track ? 'Prompt of the game' : 'Song of the game';
+  document.title = title.textContent + ' · AUX CLASH';
+  statusText.textContent = song.promptText || song.title;
+  document.querySelector('#result-prompt').textContent = round.track ? song.title + ' · ' + song.artist : song.artist;
   document.querySelector('#podium').replaceChildren();
   document.querySelector('#score-list').replaceChildren();
   standings.hidden = false;
@@ -1081,8 +1291,8 @@ skipResults.onclick = playBest.onclick = () => {
   const deadline = round?.nextAt || round?.encoreAt;
   if (!deadline || Date.now() < round.revealAt || Date.now() >= deadline || readRoom()?.id !== round.id) return;
   const key = resultsVoteKey(playerId);
-  if (localStorage.getItem(key)) localStorage.removeItem(key);
-  else localStorage.setItem(key, 'skip');
+  if (roomStore.getItem(key)) roomStore.removeItem(key);
+  else roomStore.setItem(key, 'skip');
   updateResultsVotes();
 };
 
@@ -1090,11 +1300,12 @@ function updateResultsVotes() {
   if ((!round?.nextAt && !round?.encoreAt) || Date.now() < round.revealAt) return;
   const players = activePlayers();
   const needed = round.encoreAt ? Math.floor(players.length / 2) + 1 : Math.ceil(players.length * voteFraction);
-  const votes = players.filter(({ id }) => localStorage.getItem(resultsVoteKey(id))).length;
+  const votes = players.filter(({ id }) => roomStore.getItem(resultsVoteKey(id))).length;
   const button = round.encoreAt ? playBest : skipResults;
-  button.setAttribute('aria-pressed', Boolean(localStorage.getItem(resultsVoteKey(playerId))));
+  button.setAttribute('aria-pressed', Boolean(roomStore.getItem(resultsVoteKey(playerId))));
   button.querySelector('span').textContent = votes + ' / ' + needed;
-  button.title = round.encoreAt ? 'A majority starts the song early' : 'Skip to the next prompt with 60% of players';
+  button.title = round.encoreAt ? 'A majority starts the encore early'
+    : 'Skip to the next ' + (round.track ? 'song' : 'prompt') + ' with 60% of players';
   if (votes >= needed) finishResultsVote();
 }
 
@@ -1103,7 +1314,7 @@ function updateResultsClock() {
   if (round.encoreAt) encoreCountdown.textContent = 'Auto-play in ' + seconds + 's';
   else countdown.textContent = 'Next round in ' + seconds + 's';
   if (seconds) return;
-  clearInterval(timer);
+  clearTimeout(timer);
   finishResultsVote();
 }
 
@@ -1127,10 +1338,10 @@ function renderScores(overall) {
   const scores = overall ? round.series.scores.map(entry => {
     if (finale) {
       const pick = entry.best;
-      return { ...entry, id: pick?.id, title: pick?.title || 'No pick', artist: pick?.artist || '' };
+      return { ...entry, id: pick?.id, promptText: pick?.promptText, title: pick?.title || 'No pick', artist: pick?.artist || '' };
     }
     const pick = round.songs.find(song => song.owner.id === entry.owner.id);
-    return { ...entry, id: pick?.id, title: '+' + (pick?.score || 0) + ' this round', artist: pick?.title || 'No pick' };
+    return { ...entry, id: pick?.id, title: '+' + (pick?.score || 0) + ' this round', artist: pick?.promptText || pick?.title || 'No pick' };
   }) : round.songs;
   const ranked = [...scores].sort((a, b) => b.score - a.score);
   const best = ranked[0]?.score;
@@ -1144,7 +1355,8 @@ function renderScores(overall) {
   if (!finale && round.series) title.textContent += ' · ' + round.series.number + '/' + round.series.total;
   document.title = title.textContent + ' · AUX CLASH';
   if (!best) {
-    statusText.textContent = overall ? 'No points scored' : ranked.length ? 'No ratings this round' : 'No songs submitted';
+    statusText.textContent = overall ? 'No points scored' : ranked.length ? 'No ratings this round'
+      : round.track ? 'No prompts submitted' : 'No songs submitted';
   } else {
     const accent = document.createElement('span');
     accent.textContent = winners.length > 1 ? 'tie!' : overall && round.nextAt ? 'leads!' : 'wins!';
@@ -1153,7 +1365,7 @@ function renderScores(overall) {
     statusText.append(' ', accent);
   }
   document.querySelector('#result-prompt').textContent = finale
-    ? 'Personal best picks · Ranked by total stars' : round.prompt;
+    ? (round.track ? 'Personal best prompts' : 'Personal best picks') + ' · Ranked by total stars' : round.prompt;
   standings.hidden = false;
 
   // Keep tied players together, even if the group crosses the podium cutoff.
@@ -1163,7 +1375,7 @@ function renderScores(overall) {
   ranked.forEach((song, i) => {
     if (i === 0 || song.score !== ranked[i - 1].score) rank = i + 1;
     const target = i < podiumSize ? podium : list;
-    const row = resultEntry(song, best ? rank : 0);
+    const row = resultEntry(song, best ? rank : 0, target === podium);
     if (finale && song.best) {
       const badge = document.createElement('span');
       badge.className = 'best-rating';
@@ -1205,42 +1417,269 @@ function replaceVersion(song) {
   // The replacement recording can have a different runtime.
   delete pick.duration;
   Object.assign(pick, song);
-  localStorage.setItem(lobbyKey, JSON.stringify(current));
+  roomStore.setItem(lobbyKey, JSON.stringify(current));
   displayLobby();
 }
 
 function publishRound() {
-  localStorage.setItem(lobbyKey, JSON.stringify(round));
+  roomStore.setItem(lobbyKey, JSON.stringify(round));
   displayLobby();
+}
+
+function imposterSeats() {
+  return [playerId, ...guestSeats.map(i => roomStore.getItem(seatPrefix + i)).filter(Boolean)];
+}
+
+function rosterPresent() {
+  const seats = new Set(imposterSeats());
+  return (round.outcome?.survivors ?? round.raters).every(id => seats.has(id));
+}
+
+function rolePrompt(state, id) {
+  return id === state.imposterId ? 'Hint · ' + state.hint : state.prompt;
+}
+
+function playerBadge(badge, owner) {
+  badge.textContent = Array.from(owner.name)[0]?.toUpperCase() || '?';
+  if (owner.avatar) {
+    const photo = new Image();
+    photo.alt = '';
+    photo.onload = () => badge.replaceChildren(photo);
+    photo.src = owner.avatar;
+  }
+}
+
+function revealCard(label, headline, detail, until, kind, owner) {
+  title.textContent = label;
+  statusText.textContent = '';
+  roleCard.dataset.kind = kind;
+  const center = roleCard.querySelector('.disc-label');
+  // A fresh label also prevents a late portrait load from covering the role.
+  const face = document.createElement('span');
+  if (owner) playerBadge(face, owner);
+  else if (kind === 'sealed' || kind === 'skip') face.textContent = kind === 'sealed' ? '?' : '»';
+  else {
+    const mark = { caught: 'bluff', miss: 'innocent', victory: 'victory' }[kind] || kind;
+    face.innerHTML = '<svg viewBox="0 0 64 64"><use href="#mark-' + mark + '"/></svg>';
+  }
+  center.replaceChildren(face);
+  roleCard.querySelector('strong').textContent = headline;
+  roleCard.querySelector('p').textContent = detail;
+  roleCard.hidden = false;
+  if (kind === 'victory') {
+    showGameEnd();
+    return;
+  }
+  revealTimer = setTimeout(() => {
+    if (round?.outcome && (round.outcome.winner || Date.now() < round.outcome.winnerAt)) showDeduction();
+    else if (round && !round.songs && Date.now() < round.pickStartsAt) showIntro();
+    else displayLobby();
+  }, Math.max(0, until - Date.now()));
+}
+
+function showIntro() {
+  const bluff = playerId === round.imposterId;
+  const clueAt = round.pickStartsAt - 3500;
+  if (Date.now() < clueAt - 2200) {
+    revealCard('Your role', 'Who are you?', 'Keep your role secret', clueAt - 2200, 'sealed');
+  } else if (Date.now() < clueAt) {
+    revealCard('Your role', bluff ? 'Impostor' : 'Innocent',
+      bluff ? 'Blend in. Only you get a hint.' : 'Find the player who only gets a hint.',
+      clueAt, bluff ? 'bluff' : 'innocent');
+  } else {
+    revealCard(bluff ? 'Your hint' : 'Your prompt', bluff ? round.hint : round.prompt,
+      'Get ready to pick a song', round.pickStartsAt, 'clue');
+  }
+}
+
+function ballotKey(id) {
+  return 'aux-ballot-' + round.id + '-' + id;
+}
+
+function ballotWinner(votes) {
+  const counts = new Map();
+  for (const id of votes) counts.set(id, (counts.get(id) || 0) + 1);
+  const highest = Math.max(...counts.values());
+  const leaders = [...counts.keys()].filter(id => counts.get(id) === highest);
+  return leaders.length === 1 ? leaders[0] : 'skip';
+}
+
+function beginBallot() {
+  round.ballotEnds = Date.now() + 45000;
+  publishRound();
+}
+
+function updateBallotClock() {
+  const left = Math.max(0, round.ballotEnds - Date.now());
+  ballotTime.value = left;
+  document.querySelector('#ballot-clock').textContent = formatTime(Math.ceil(left / 1000));
+  if (!left) updateBallot();
+}
+
+function updateBallot() {
+  if (!round?.ballotEnds) return;
+  const votes = round.raters.map(id => roomStore.getItem(ballotKey(id)))
+    .filter(id => id === 'skip' || round.raters.includes(id));
+  const seconds = Math.max(0, Math.ceil((round.ballotEnds - Date.now()) / 1000));
+  const mine = roomStore.getItem(ballotKey(playerId));
+  for (const button of suspects.children) {
+    button.setAttribute('aria-pressed', button.value === mine);
+    button.disabled = !seconds || !round.raters.includes(playerId);
+  }
+  const progress = votes.length + ' / ' + round.raters.length + ' voted';
+  if (ballotProgress.textContent !== progress) ballotProgress.textContent = progress;
+  if (!hosting || (seconds && votes.length < round.raters.length)) return;
+  if (!rosterPresent()) return;
+  delete round.ballotEnds;
+  const elected = ballotWinner(votes);
+  const survivors = round.raters.filter(id => id !== elected);
+  const winner = elected === round.imposterId ? 'Innocents'
+    : survivors.length <= 2 || round.series.number >= round.series.total ? 'Impostor' : null;
+  const revealAt = Date.now();
+  const winnerAt = revealAt + (elected === 'skip' ? 2400 : 4000);
+  round.outcome = { elected, votes, survivors, winner, revealAt, winnerAt };
+  if (winner) accountSession.queueResults(round, playerId, preferences.streamer && seatAccount);
+  publishRound();
+}
+
+function showDeduction() {
+  const { series, outcome, raters, imposterId } = round;
+  const players = series.scores.filter(entry => raters.includes(entry.owner.id));
+  const player = id => players.find(entry => entry.owner.id === id).owner;
+  const name = id => player(id).name;
+  const spectator = !raters.includes(playerId);
+  const skipped = outcome?.elected === 'skip';
+  const now = Date.now();
+  if (outcome && (outcome.winner || now < outcome.winnerAt)) {
+    const { winner, elected, revealAt, winnerAt } = outcome;
+    if (winner && now >= winnerAt) {
+      const caught = winner === 'Innocents';
+      return revealCard('Game over', caught ? 'Innocents win!' : 'Impostor wins!',
+        caught ? name(imposterId) + ' was caught.'
+          : name(imposterId) + (outcome.survivors.length === 2 ? ' made it to the final two.' : ' survived every round.'),
+        null, 'victory');
+    }
+    if (skipped) return revealCard('Vote skipped', 'Nobody out', 'Everyone stays in', winnerAt, 'skip');
+    if (now < revealAt + 1750) {
+      const count = outcome.votes.filter(id => id === elected).length;
+      stopDrumroll ??= playDrumroll(1750, revealAt + 1750 - now, elected === imposterId ? 'correct' : 'miss');
+      return revealCard('Voted out', name(elected), count + (count === 1 ? ' vote' : ' votes'),
+        revealAt + 1750, 'ejected', player(elected));
+    }
+    const caught = outcome.elected === imposterId;
+    return revealCard('Role revealed', name(elected), caught ? 'was the Impostor' : 'was Innocent',
+      winnerAt, caught ? 'caught' : 'miss');
+  }
+  deduction.hidden = false;
+  deduction.dataset.phase = outcome ? 'results' : 'voting';
+  ballotTime.hidden = Boolean(outcome);
+  suspects.replaceChildren();
+  title.textContent = spectator ? 'Spectating' : 'Cast your vote';
+  statusText.textContent = 'Who is the Impostor?';
+  verdict.textContent = spectator ? 'Voting in progress' : rolePrompt(round, playerId);
+  if (outcome) {
+    const { survivors, elected } = outcome;
+    title.textContent = survivors.length + ' players left';
+    statusText.textContent = skipped ? 'Vote skipped' : name(elected) + ' was Innocent';
+    verdict.textContent = skipped ? 'Same prompt next round. The Impostor gets a new hint.'
+      : 'The Impostor is still in. A new prompt is coming.';
+    next.hidden = !hosting;
+    next.textContent = 'Next round';
+    ballotProgress.textContent = !survivors.includes(playerId) ? 'You’re spectating'
+      : hosting ? '' : 'Waiting for the host';
+  }
+  for (const { owner } of [...players, { owner: { id: 'skip', name: 'Skip' } }]) {
+    const skipRow = owner.id === 'skip';
+    const row = document.createElement(outcome ? 'div' : 'button');
+    const badge = document.createElement('span');
+    const label = document.createElement('strong');
+    const detail = document.createElement('small');
+    row.className = skipRow ? 'skip-row' : 'suspect';
+    badge.className = 'ballot-avatar';
+    if (skipRow) badge.textContent = '»';
+    else playerBadge(badge, owner);
+    label.textContent = owner.name;
+    if (owner.id === playerId) {
+      const tag = document.createElement('em');
+      tag.textContent = 'You';
+      label.append(tag);
+    }
+    if (outcome) {
+      const count = outcome.votes.filter(id => id === owner.id).length;
+      row.style.setProperty('--share', (100 * count / Math.max(1, outcome.votes.length)) + '%');
+      detail.textContent = count + (count === 1 ? ' vote' : ' votes');
+      if (outcome.elected === owner.id) row.classList.add('elected');
+    } else {
+      const song = round.songs.find(song => song.owner.id === owner.id);
+      detail.textContent = skipRow ? 'No elimination · Ties also skip' : song ? song.title : 'No pick';
+      detail.title = detail.textContent;
+      row.value = owner.id;
+      row.onclick = () => {
+        const current = readRoom();
+        if (spectator || current?.id !== round.id || !(current.ballotEnds > Date.now())) return;
+        roomStore.setItem(ballotKey(playerId), owner.id);
+        updateBallot();
+      };
+    }
+    row.append(badge, label, detail);
+    suspects.append(row);
+  }
+  if (!outcome) {
+    scheduleClock(updateBallotClock, round.ballotEnds, 500);
+    updateBallotClock();
+    updateBallot();
+  }
 }
 
 function advanceRound({ skipped = false } = {}) {
   if (!hosting) return;
   clearPicks();
-  if (!remaining.length) remaining = prompts.filter(prompt => prompt !== round?.prompt);
-  const index = Math.floor(Math.random() * remaining.length);
-  const intro = skipped || reducedMotion.matches ? 0 : wipeDuration;
-  const series = skipped || round?.nextAt
+  const intro = skipped || reduceEffects() ? 0 : wipeDuration;
+  const continuing = round?.outcome && !round.outcome.winner;
+  const retry = continuing && round.outcome.elected === 'skip';
+  const series = skipped || round?.nextAt || continuing
     ? round.series
     : {
         number: 1, total: Number(roundCount.value), scores: [],
+        imposter: gameMode.value === 'imposter',
+        reverse: gameMode.value === 'reverse',
         againstBot: soloLobby(),
         anonymousPicks: document.querySelector('#anonymous-picks').value === 'on'
       };
-  if (!skipped && round?.nextAt) series.number++;
+  if (series.imposter && (imposterSeats().length < 3 || (retry && !rosterPresent()))) return returnToLobby();
+  if (!skipped && (round?.nextAt || continuing)) series.number++;
+  let track, prompt;
+  if (retry) {
+    prompt = round.prompt;
+  } else if (series.reverse) {
+    track = drawReverseSong(series, round?.track?.id);
+    prompt = track.title + ' · ' + track.artist;
+  } else {
+    if (!remaining.length) remaining = prompts.filter(prompt => prompt !== round?.prompt);
+    prompt = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
+  }
+  const previous = continuing ? round : null;
   round = {
     series,
-    id: crypto.randomUUID(), hostId: playerId, prompt: remaining.splice(index, 1)[0],
+    id: crypto.randomUUID(), hostId: playerId, prompt, track,
     voteEnds: Date.now() + intro + voteDuration, pickSeconds: Number(durationSelect.value),
-    clipSeconds: Number(clipDurationSelect.value)
+    clipSeconds: track ? 30 : Number(clipDurationSelect.value)
   };
+  if (series.imposter) {
+    delete round.voteEnds;
+    round.raters = previous?.outcome?.survivors ?? imposterSeats();
+    round.imposterId = previous?.imposterId ?? round.raters[Math.floor(Math.random() * round.raters.length)];
+    round.hint = drawClue(prompt);
+    round.pickStartsAt = Date.now() + 6500;
+    round.deadline = round.pickStartsAt + round.pickSeconds * 1000;
+  }
   publishRound();
 }
 
 next.onclick = () => {
   if (!hosting || next.hidden) return;
-  if (round.finished) advanceRound();
-  else finishSong();
+  if (round.outcome && !round.outcome.winner) advanceRound();
+  else if (!round.imposterId) finishSong();
 };
 start.onclick = () => {
   if (hosting && readRoom() === 'waiting') advanceRound();
@@ -1256,7 +1695,7 @@ window.addEventListener('storage', event => {
     }
     // Let the host reload the page without dropping the other tabs' seats.
     setTimeout(() => {
-      if (seat && !readRoom()) {
+        if (seat && !readRoom()) {
         releaseSeat();
         displayLobby();
       }
@@ -1268,14 +1707,21 @@ window.addEventListener('storage', event => {
   } else if (event.key?.startsWith(seatPrefix)) {
     renderPlayers();
     updateStartLabel(readRoom());
+    if (round?.outcome?.winner && !gameEnd.hidden) showGameEnd();
     updateVote();
     // A guest reloading the tab briefly vacates their seat.
     setTimeout(() => {
+      if (hosting && round?.imposterId && !round.outcome?.winner && !rosterPresent()) {
+        return returnToLobby();
+      }
       updateResultsVotes();
+      if (round?.ballotEnds) updateBallot();
       updateCount();
       updateRatings();
     }, event.newValue ? 0 : 1200);
   }
+  else if (votingOnClip(round) && event.key?.startsWith(clipVoteKey(''))) updateClipVotes();
+  else if (round?.ballotEnds && event.key?.startsWith(ballotKey(''))) updateBallot();
   else if (round?.voteEnds && event.key?.startsWith(voteKey(''))) updateVote();
   else if ((round?.nextAt || round?.encoreAt) && event.key?.startsWith(resultsVoteKey(''))) updateResultsVotes();
   else if (round?.songs && event.key?.startsWith(ratingKey(''))) updateRatings();
@@ -1286,7 +1732,7 @@ function returnToLobby() {
   if (hosting) {
     clearVotes();
     clearPicks();
-    localStorage.setItem(lobbyKey, 'waiting');
+    roomStore.setItem(lobbyKey, 'waiting');
     displayLobby();
   } else {
     showPage(false);
@@ -1294,7 +1740,12 @@ function returnToLobby() {
   }
 }
 
-backToLobby.onclick = returnToLobby;
+backToLobby.onclick = () => {
+  if (hosting && !gameEnd.hidden) returnToLobby();
+};
+playAgain.onclick = () => {
+  if (hosting && !gameEnd.hidden && !playAgain.disabled) advanceRound();
+};
 
 function connect(profile) {
   if (!enterLobby(profile)) return;
@@ -1302,8 +1753,8 @@ function connect(profile) {
     const saved = JSON.parse(sessionStorage.getItem('aux-last-round'));
     sessionStorage.removeItem('aux-last-round');
     if (saved?.code === code && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-      for (const [key, value] of saved.picks) localStorage.setItem(key, value);
-      localStorage.setItem(lobbyKey, JSON.stringify(saved.round));
+      for (const [key, value] of saved.picks) roomStore.setItem(key, value);
+      roomStore.setItem(lobbyKey, JSON.stringify(saved.round));
     }
   }
   displayLobby();
@@ -1313,12 +1764,13 @@ let connection = 0;
 async function connectLobby() {
   const current = ++connection;
   const profile = await accountSession.ready;
+  if (current !== connection) return;
+  if (onlineRooms) return enterOnline(profile, current);
   const join = () => {
     if (current === connection) connect(profile);
   };
   // Serialize simultaneous joins so two tabs cannot claim the last slot.
-  if (navigator.locks) navigator.locks.request(lobbyKey, join);
-  else join();
+  withLobbyLock(join);
 }
 
 connectLobby();
@@ -1328,9 +1780,9 @@ window.addEventListener('pageshow', event => {
 
 window.addEventListener('pagehide', () => {
   connection++;
-  if (hosting && round) {
-    const keys = round.voteEnds ? Object.keys(localStorage).filter(key => key.startsWith(voteKey(''))) : submissionKeys();
-    const picks = keys.map(key => [key, localStorage.getItem(key)]);
+  if (!onlineRooms && hosting && round) {
+    const keys = round.voteEnds ? Object.keys(roomStore).filter(key => key.startsWith(voteKey(''))) : submissionKeys();
+    const picks = keys.map(key => [key, roomStore.getItem(key)]);
     sessionStorage.setItem('aux-last-round', JSON.stringify({ code, round, picks }));
     clearPicks();
     clearVotes();

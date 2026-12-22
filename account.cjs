@@ -1,5 +1,5 @@
 const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
-const { get, run, available } = require('./database.cjs');
+const { get, all, run, available } = require('./database.cjs');
 
 const day = 24 * 60 * 60;
 const sessionKey = token => createHash('sha256').update(token).digest('hex');
@@ -8,37 +8,60 @@ const derive = require('node:util').promisify(require('node:crypto').scrypt);
 let pending = 0;
 const attempts = [];
 
-// Unlocks follow earned titles, even when the player hides the badge.
-const titleStyles = { Owner: ['rainbow', 'galaxy', 'owner'] };
+const { rankUnlocks } = require('./profile.js');
 
 async function statistics(name) {
-  const row = await get('SELECT count(*) AS played, coalesce(sum(won), 0) AS wins, ' +
-    'coalesce(sum(stars), 0) AS stars FROM round_results WHERE username=?', name.toLowerCase());
-  return { played: Number(row.played), wins: Number(row.wins), stars: Number(row.stars) };
+  // Group pre-mode rounds with Standard without rewriting historical records.
+  const rows = await all(
+    "SELECT COALESCE(mode, 'standard') AS mode, role_name, count(*) AS played, sum(won) AS wins, sum(stars) AS stars, " +
+    "count(game_won) AS games, sum(game_won) AS victories FROM round_results WHERE username=? GROUP BY COALESCE(mode, 'standard'), role_name",
+    name.toLowerCase());
+  const stats = { played: 0, wins: 0, stars: 0, modes: {} };
+  for (const row of rows) {
+    const played = Number(row.played), wins = Number(row.wins), stars = Number(row.stars);
+    const games = Number(row.games), gameWins = Number(row.victories);
+    stats.played += played;
+    stats.wins += wins;
+    stats.stars += stars;
+    if (row.mode === 'imposter') {
+      const roles = stats.modes.imposter ??= {};
+      roles[row.role_name] = { games, gameWins };
+    } else {
+      stats.modes[row.mode] = { played, wins, stars, games, gameWins };
+    }
+  }
+  return stats;
 }
 
 async function recordRound(name, data, send) {
   if (data?.name !== name) return send(403);
-  const { roundId, stars, best } = data;
+  const { roundId, stars, best, mode = 'standard', gameWon = null, role = null } = data;
+  if (!['standard', 'reverse', 'imposter'].includes(mode) ||
+      (gameWon !== null && typeof gameWon !== 'boolean') ||
+      (mode === 'imposter' ? !['impostor', 'innocent'].includes(role) || gameWon === null || best !== 0 : role !== null)) {
+    return send(400);
+  }
   if (typeof roundId !== 'string' || !/^[a-f0-9-]{36}$/i.test(roundId) ||
       !Number.isInteger(stars) || !Number.isInteger(best) || stars < 0 || stars > best || best > 45) {
     return send(400);
   }
   const won = Number(best > 0 && stars === best);
-  await run('INSERT INTO round_results (username, round_id, stars, won) VALUES (?, ?, ?, ?) ' +
-    'ON CONFLICT(username, round_id) DO NOTHING', name.toLowerCase(), roundId, stars, won);
+  await run('INSERT INTO round_results (username, round_id, stars, won, mode, game_won, role_name) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT(username, round_id) DO NOTHING', name.toLowerCase(), roundId, stars, won, mode,
+    gameWon === null ? null : Number(gameWon), role);
   return send(200, await statistics(name));
 }
 
 async function profile(name) {
   const saved = await get('SELECT nickname, color, title, avatar_id, name_style FROM profiles WHERE username=?', name.toLowerCase());
-  const titles = !process.env.DATABASE_URL && name === 'Linus' ? ['Owner'] : [];
-  const styles = ['solid', ...new Set(titles.flatMap(title => titleStyles[title] || []))];
+  const stats = await statistics(name);
+  const owner = !process.env.DATABASE_URL && name === 'Linus';
+  const { titles, styles } = rankUnlocks(stats, owner);
   const preferred = saved?.name_style ?? (titles.includes('Owner') ? 'owner' : 'solid');
   return {
-    stats: await statistics(name), styles, nameStyle: styles.includes(preferred) ? preferred : 'solid',
+    stats, styles, nameStyle: styles.includes(preferred) ? preferred : 'solid',
     name, nickname: saved?.nickname ?? name, color: saved?.color ?? '#fff6e6', titles,
-    title: saved ? saved.title : titles[0] || '',
+    title: titles.includes(saved?.title) ? saved.title : !saved && owner ? 'Owner' : '',
     avatar: saved?.avatar_id ? '/api/avatar/' + saved.avatar_id : ''
   };
 }
@@ -119,7 +142,7 @@ async function authenticate(req, send, login) {
     const salt = account?.salt ?? randomBytes(16);
     const hash = await derive(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 160 * 1024 * 1024 });
     if (action === 'register') {
-      if (process.env.DATABASE_URL && username === 'linus') return send(409, { error: 'This name is reserved.' });
+      if (process.env.DATABASE_URL && username === 'linus') return send(409, { error: 'This account name is reserved. Choose another name, then set your nickname in Profile.' });
       const result = await run('INSERT INTO local_accounts (username, display_name, salt, password_hash) VALUES (?, ?, ?, ?) ON CONFLICT(username) DO NOTHING', username, displayName, salt, hash);
       if (!result) return send(409, { error: 'This name is taken. Try another or sign in.' });
       return login(displayName);
@@ -133,6 +156,14 @@ async function authenticate(req, send, login) {
   }
 }
 
+async function sessionFor(req) {
+  const id = req.headers.cookie?.match(/(?:^|;\s*)aux_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const key = id && sessionKey(id);
+  const session = key && available && await get('SELECT display_name AS name, expires FROM sessions ' +
+    'JOIN local_accounts USING (username) WHERE token_hash = ?', key);
+  return { key, name: session?.expires > Date.now() ? session.name : null };
+}
+
 module.exports = async function account(req, res, origin) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json');
@@ -141,10 +172,7 @@ module.exports = async function account(req, res, origin) {
   if (req.method !== 'GET' && req.headers.origin !== origin) return send(403);
   if (!available) return req.method === 'GET' ? send(200, { name: null })
     : send(503, { error: 'Accounts are unavailable. You can play as a guest.' });
-  const id = req.headers.cookie?.match(/(?:^|;\s*)aux_session=([a-f0-9]{64})(?:;|$)/)?.[1];
-  const key = id && sessionKey(id);
-  const session = key && await get('SELECT display_name AS name, expires FROM sessions ' +
-    'JOIN local_accounts USING (username) WHERE token_hash = ?', key);
+  const { key, name } = await sessionFor(req);
   const revoke = async () => {
     if (key) await run('DELETE FROM sessions WHERE token_hash = ?', key);
   };
@@ -152,7 +180,7 @@ module.exports = async function account(req, res, origin) {
     'aux_session=' + value + '; Path=/api/account; HttpOnly; SameSite=Strict' + (origin.startsWith('https:') ? '; Secure' : '') +
     (seconds === undefined ? '' : '; Max-Age=' + seconds));
   if (req.method === 'GET') {
-    return send(200, session?.expires > Date.now() ? await profile(session.name) : { name: null });
+    return send(200, name ? await profile(name) : { name: null });
   }
 
   if (req.method === 'DELETE') {
@@ -162,11 +190,11 @@ module.exports = async function account(req, res, origin) {
   }
   try {
     if (req.method === 'PATCH' || req.method === 'PUT') {
-      if (!session || session.expires <= Date.now()) return send(401, { error: 'Please sign in again.' });
-      if (req.method === 'PATCH') return recordRound(session.name, await readJson(req, 1024), send);
+      if (!name) return send(401, { error: 'Please sign in again.' });
+      if (req.method === 'PATCH') return recordRound(name, await readJson(req, 1024), send);
       const data = await readJson(req, 9 * 1024 * 1024);
       if (!data) return send(400, { error: 'Invalid profile data.' });
-      return saveProfile(session.name, data, send);
+      return saveProfile(name, data, send);
     }
     if (req.method !== 'POST') return send(405);
     return await authenticate(req, send, async (name, remember) => {
@@ -178,10 +206,14 @@ module.exports = async function account(req, res, origin) {
       cookie(next, remember ? lifetime : undefined);
       return send(200, await profile(name));
     });
-  } catch {
-    return send(503);
+  } catch (error) {
+    console.error('Account request failed', error.code || error.name);
+    return send(503, { error: 'Account service temporarily unavailable. Please try again.' });
   }
 };
+
+module.exports.sessionFor = sessionFor;
+module.exports.readJson = readJson;
 
 module.exports.avatar = async function avatar(id, res, full) {
   const sql = full ? 'SELECT COALESCE(avatar_large, avatar) AS avatar FROM profiles WHERE avatar_id=?'

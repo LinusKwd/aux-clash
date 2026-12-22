@@ -1,4 +1,4 @@
-const capacity = 10;
+let roomStore = onlineRooms ? new SharedRoom() : localStorage;
 const guestSeats = Array.from({ length: capacity - 1 }, (_, index) => index + 2);
 const grid = document.querySelector('.lobby-grid');
 const room = document.querySelector('#room');
@@ -11,7 +11,7 @@ function newCode() {
   let code;
   do {
     code = crypto.randomUUID().slice(0, 6).toUpperCase();
-  } while (localStorage.getItem('aux-lobby-' + code));
+  } while (roomStore.getItem('aux-lobby-' + code));
   return code;
 }
 
@@ -38,6 +38,8 @@ let playerName = '';
 let seatAccount;
 
 nameDialog.oncancel = event => event.preventDefault();
+const lobbySignin = document.querySelector('#lobby-signin');
+lobbySignin.onclick = accountSession.showSignIn;
 document.querySelector('#name-form').onsubmit = event => {
   event.preventDefault();
   const value = nameInput.value.trim();
@@ -50,18 +52,44 @@ document.querySelector('#name-form').onsubmit = event => {
   displayLobby();
 };
 
-window.addEventListener('signin', ({ detail }) => {
-  if (!seat) return;
-  seatAccount = detail.name;
+function withLobbyLock(callback) {
+  if (navigator.locks) return navigator.locks.request(lobbyKey, callback);
+  return callback();
+}
+
+function setSeatAccount(name) {
+  const key = namePrefix + seat + '-account';
+  seatAccount = name;
+  if (onlineRooms) return;
+  if (name) roomStore.setItem(key, name.toLowerCase());
+  else roomStore.removeItem(key);
+}
+
+window.addEventListener('signin', ({ detail }) => withLobbyLock(async () => {
+  if (!seat || accountSession.name !== detail.name) return;
+  try {
+    if (onlineRooms) await roomRequest({ ...roomStore.auth, action: 'identify' });
+    else if (accountInLobby(code, detail.name, seat)) throw new Error(duplicateAccountMessage);
+  } catch (error) {
+    const dialog = document.querySelector('#account-dialog');
+    dialog.querySelector('[role=status]').textContent = error.message + ' Your current seat is unchanged.';
+    if (!dialog.open) dialog.showModal();
+    return;
+  }
+  setSeatAccount(detail.name);
+  lobbySignin.hidden = true;
   if (preferences.streamer) return;
+  nameDialog.close();
   playerName = detail.nickname;
   saveSeatName(detail);
   renderPlayers();
-});
+}));
 
 window.addEventListener('signout', () => {
   if (!seat) return;
-  seatAccount = null;
+  if (onlineRooms) roomRequest({ ...roomStore.auth, action: 'identify' }).catch(() => showNotice('Please rejoin the lobby.'));
+  setSeatAccount(null);
+  playerName = history.state?.playerName || (hosting ? 'Host' : 'Player ' + seat);
   saveSeatName();
   renderPlayers();
 });
@@ -75,9 +103,10 @@ window.addEventListener('guestcoverchange', () => {
 window.addEventListener('profilestats', ({ detail: { name, stats } }) => {
   if (!seat || name !== seatAccount) return;
   const key = namePrefix + seat + '-profile';
-  const saved = JSON.parse(localStorage.getItem(key));
+  const saved = JSON.parse(roomStore.getItem(key));
   if (saved?.name !== name || saved.stats?.played >= stats.played) return;
-  localStorage.setItem(key, JSON.stringify({ ...saved, stats }));
+  const { titles } = rankUnlocks(stats, saved.titles?.includes('Owner'));
+  roomStore.setItem(key, JSON.stringify({ ...saved, stats, titles }));
   renderPlayers();
 });
 
@@ -85,19 +114,19 @@ function saveSeatName(profile) {
   const key = namePrefix + seat;
   if (profile && !preferences.streamer) {
     const { name, titles, title, color, avatar, nameStyle, stats } = profile;
-    localStorage.setItem(key + '-profile', JSON.stringify({ name, titles, title, color, avatar, nameStyle, stats }));
+    roomStore.setItem(key + '-profile', JSON.stringify({ name, titles, title, color, avatar, nameStyle, stats }));
   } else if (!seatAccount && !preferences.streamer && accountSession.guestAvatar) {
-    localStorage.setItem(key + '-profile', JSON.stringify({ avatar: accountSession.guestAvatar }));
-  } else localStorage.removeItem(key + '-profile');
-  localStorage.setItem(key, playerName);
+    roomStore.setItem(key + '-profile', JSON.stringify({ avatar: accountSession.guestAvatar }));
+  } else roomStore.removeItem(key + '-profile');
+  roomStore.setItem(key, playerName);
 }
 
 function seatProfile(index, includeDetails = false) {
   const key = namePrefix + index;
-  const profile = JSON.parse(localStorage.getItem(key + '-profile') || '{}');
+  const profile = JSON.parse(roomStore.getItem(key + '-profile') || '{}');
   return {
     ...(includeDetails && { accountName: profile.name, titles: profile.titles || [], stats: profile.stats }),
-    name: localStorage.getItem(key) || (index === 1 ? 'Host' : 'Player ' + index),
+    name: roomStore.getItem(key) || (index === 1 ? 'Host' : 'Player ' + index),
     playerTitle: profile.title || '',
     color: profile.color || '',
     nameStyle: profile.nameStyle || 'solid',
@@ -140,12 +169,14 @@ function viewPlayer(index) {
   const titles = document.querySelector('#view-titles');
   titles.replaceChildren();
   for (const title of player.titles) {
+    if (title === player.playerTitle) continue;
     const badge = document.createElement('strong');
-    if (title === 'Owner') badge.className = 'owner-title';
-    badge.textContent = title;
+    showTitle(badge, title);
     titles.append(badge);
   }
-  if (!player.titles.length) titles.textContent = 'No titles yet';
+  const heading = titles.previousElementSibling;
+  heading.textContent = player.playerTitle ? 'Other titles' : 'Unlocked titles';
+  heading.hidden = titles.hidden = !titles.childElementCount;
   if (!playerProfile.open) playerProfile.showModal();
 }
 
@@ -155,10 +186,9 @@ function displayPlayerName(element, player, showPick = false) {
   applyNameStyle(text, player.nameStyle, player.color);
   element.replaceChildren(text);
   if (showPick) element.append(' pick');
-  if (player.playerTitle !== 'Owner') return;
+  if (!player.playerTitle) return;
   const badge = document.createElement('strong');
-  badge.className = 'owner-title';
-  badge.textContent = player.playerTitle;
+  showTitle(badge, player.playerTitle);
   element.append(' ', badge);
 }
 const visibilityKey = 'aux-visibility-' + code;
@@ -168,7 +198,17 @@ const clipDurationSelect = document.querySelector('#clip-duration');
 const roundCount = document.querySelector('#round-count');
 const presets = document.querySelectorAll('#round-presets button');
 const defaultClipSeconds = Number(clipDurationSelect.value);
+const gameMode = document.querySelector('#game-mode');
+const modeButtons = document.querySelectorAll('#mode button');
+for (const button of modeButtons) {
+  button.onclick = () => {
+    if (!hosting || gameMode.value === button.value) return;
+    gameMode.value = button.value;
+    gameMode.onchange();
+  };
+}
 const lobbySettings = [
+  { key: 'aux-mode-' + code, select: gameMode, field: 'gameMode' },
   { key: visibilityKey, select: visibility, field: 'visibility' },
   { key: 'aux-rounds-' + code, select: roundCount, field: 'rounds' },
   { key: 'aux-duration-' + code, select: durationSelect, field: 'seconds' },
@@ -193,11 +233,27 @@ roundCount.oninput = highlightPreset;
 
 function syncLobbySettings() {
   for (const { key, select, initial } of lobbySettings) {
-    select.value = localStorage.getItem(key);
+    select.value = roomStore.getItem(key);
     if (!select.value || !select.validity.valid) select.value = initial;
     select.disabled = !hosting;
   }
   document.querySelector('#round-settings').disabled = !hosting;
+  const reverse = gameMode.value === 'reverse';
+  const imposter = gameMode.value === 'imposter';
+  document.querySelector('#round-settings legend').textContent = imposter ? 'Maximum rounds' : 'Rounds per game';
+  document.querySelector('#summary-rounds').parentElement.firstChild.textContent = imposter ? 'Max rounds ' : 'Rounds ';
+  document.documentElement.classList.toggle('reverse', reverse);
+  document.documentElement.classList.toggle('imposter', imposter);
+  updateStartLabel(readRoom());
+  for (const button of modeButtons) {
+    button.disabled = !hosting;
+    button.setAttribute('aria-pressed', button.value === gameMode.value);
+  }
+  document.querySelector('#time-label').textContent = reverse ? 'Write time' : 'Pick time';
+  durationSelect.labels[0].textContent = reverse ? 'Time to write a prompt' : 'Time to pick a song';
+  document.querySelector('[for="anonymous-picks"]').textContent = reverse ? 'Anonymous prompts' : 'Anonymous picks';
+  clipDurationSelect.parentElement.hidden = reverse;
+  document.querySelector('#summary-clip').parentElement.hidden = reverse;
   highlightPreset();
   document.querySelector('#visibility-badge').textContent = visibility.selectedOptions[0].label;
   document.querySelector('#visibility-hint').textContent = visibility.value === 'public'
@@ -206,7 +262,9 @@ function syncLobbySettings() {
   document.querySelector('#summary-rounds').textContent = roundCount.valueAsNumber;
   document.querySelector('#summary-pick').textContent = durationSelect.selectedOptions[0].label;
   document.querySelector('#summary-clip').textContent = clipDurationSelect.selectedOptions[0].label;
-  document.querySelector('#duration-hint').textContent = hosting
+  document.querySelector('#duration-hint').textContent = imposter
+    ? 'The Impostor wins by surviving all rounds or reaching the final two. Skips count as rounds.'
+    : hosting
     ? 'Game settings apply to the next game.' : 'Only the host can change lobby settings.';
 }
 
@@ -214,7 +272,7 @@ for (const { key, select, field } of lobbySettings) {
   select.onchange = () => {
     if (!hosting) return;
     if (!select.validity.valid) return syncLobbySettings();
-    localStorage.setItem(key, select.value);
+    roomStore.setItem(key, select.value);
     history.replaceState({ ...history.state, [field]: select.value }, '');
     syncLobbySettings();
   };
@@ -237,7 +295,7 @@ function renderPlayers() {
   const players = [];
   let count = 0;
   for (let i = 1; i <= capacity; i++) {
-    const taken = i === 1 || localStorage.getItem(seatPrefix + i);
+    const taken = i === 1 || roomStore.getItem(seatPrefix + i);
     const slot = document.createElement('li');
     const avatar = document.createElement('span');
     const name = document.createElement('span');
@@ -290,15 +348,15 @@ function renderPlayers() {
 }
 
 function freeSeat() {
-  return guestSeats.find(i => !localStorage.getItem(seatPrefix + i));
+  return guestSeats.find(i => !roomStore.getItem(seatPrefix + i));
 }
 
 function availableForSearch() {
-  return localStorage.getItem(visibilityKey) === 'public' &&
-    localStorage.getItem(lobbyKey) === 'waiting' && Boolean(freeSeat());
+  return roomStore.getItem(visibilityKey) === 'public' &&
+    roomStore.getItem(lobbyKey) === 'waiting' && Boolean(freeSeat());
 }
 
-// Only a live host can answer, even if a closed tab left data in localStorage.
+// Only a live host can answer, even if a closed tab left data in roomStore.
 let discovery;
 function listenForPlayers() {
   discovery = new BroadcastChannel('aux-find-lobby');
@@ -307,29 +365,69 @@ function listenForPlayers() {
   };
 }
 
+let leaving = false;
+document.querySelectorAll('a[href="index.html"]').forEach(link => link.addEventListener('click', () => { leaving = true; }));
+
+async function enterOnline(profile, current) {
+  const resume = history.state?.roomToken && performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  const action = resume ? 'resume' : requestedCode === null ? 'create' : 'join';
+  const token = resume ? history.state.roomToken : undefined;
+  try {
+    const result = await roomRequest({ action, code, token, find: lobbyParams.has('find') });
+    if (current !== connection) {
+      roomRequest({ action: 'leave', code, token: result.token }).catch(() => {});
+      return;
+    }
+    roomStore = new SharedRoom();
+    roomStore.auth = { code, token: result.token };
+    roomStore.version = result.version;
+    roomStore.data = result.state;
+    seat = result.seat;
+    hosting = seat === 1;
+    playerId = result.id;
+    if (action === 'create') {
+      for (const { key, initial } of lobbySettings) roomStore.setItem(key, initial);
+    }
+    initializeSeat(profile, history.state?.playerName || '');
+    roomStore.schedule(0);
+    displayLobby();
+  } catch (error) {
+    if (current !== connection) return;
+    if (lobbyParams.has('find') && [404, 409].includes(error.status)) return location.replace('index.html?find');
+    showNotice(error.status ? error.message : 'Could not connect to the lobby server. Please try again.');
+    console.error(error);
+  }
+}
+
 function enterLobby(profile) {
   // Recheck under the room lock in case the last seat was taken during navigation.
-  if (new URLSearchParams(location.search).has('find') && !availableForSearch()) {
+  const duplicate = accountInLobby(code, profile?.name);
+  if (lobbyParams.has('find') && (!availableForSearch() || duplicate)) {
     location.replace('index.html?find');
     return false;
   }
   // Only the original history entry can reopen the room after a reload.
-  const exists = localStorage.getItem(lobbyKey);
+  const exists = roomStore.getItem(lobbyKey);
   let guestName = history.state?.playerName || '';
   hosting = !exists && (requestedCode === null || history.state?.hosting === true);
   if (!hosting && (!exists || !/^[A-Z0-9]{6}$/.test(code))) {
     showNotice('This lobby has closed. Return to the menu to join another one.');
     return false;
   }
+  if (duplicate) {
+    hosting = false;
+    showNotice(duplicateAccountMessage);
+    return false;
+  }
   if (hosting) {
     seat = 1;
     listenForPlayers();
     for (const { key, initial, field } of lobbySettings) {
-      localStorage.setItem(key, history.state?.[field] || initial);
+      roomStore.setItem(key, history.state?.[field] || initial);
     }
   } else {
     // A duplicated tab inherits history.state but needs its own seat and pick.
-    if (guestSeats.some(i => localStorage.getItem(seatPrefix + i) === playerId) || history.state?.hosting) {
+    if (guestSeats.some(i => roomStore.getItem(seatPrefix + i) === playerId) || history.state?.hosting) {
       playerId = crypto.randomUUID();
       guestName = '';
     }
@@ -339,34 +437,48 @@ function enterLobby(profile) {
       return false;
     }
   }
+  initializeSeat(profile, guestName);
+  return true;
+}
+
+function initializeSeat(profile, guestName) {
   // Keep the manual nickname separate so signing out cannot restore an account name.
-  seatAccount = profile?.name;
+  setSeatAccount(profile?.name);
   playerName = profile && !preferences.streamer ? profile.nickname : guestName;
   saveSeatName(profile);
-  if (hosting) localStorage.setItem(lobbyKey, 'waiting');
-  else localStorage.setItem(seatPrefix + seat, playerId);
+  if (!onlineRooms) {
+    if (hosting) roomStore.setItem(lobbyKey, 'waiting');
+    else roomStore.setItem(seatPrefix + seat, playerId);
+  }
   syncLobbySettings();
   const state = { hosting, playerId, playerName: guestName };
+  if (onlineRooms) state.roomToken = roomStore.auth.token;
   for (const { field, select } of lobbySettings) state[field] = select.value;
   history.replaceState(state, '');
   displayCode();
   notice.hidden = true;
   grid.hidden = false;
   renderPlayers();
+  lobbySignin.hidden = Boolean(profile?.name) || location.protocol === 'file:';
   if (!playerName) nameDialog.showModal();
-  return true;
 }
 
 function releaseSeat() {
-  if (!seat || (!hosting && localStorage.getItem(seatPrefix + seat) !== playerId)) return;
-  localStorage.removeItem(namePrefix + seat);
-  localStorage.removeItem(namePrefix + seat + '-profile');
+  if (onlineRooms) {
+    roomStore.close(leaving);
+    seat = null;
+    return;
+  }
+  if (!seat || (!hosting && roomStore.getItem(seatPrefix + seat) !== playerId)) return;
+  setSeatAccount(null);
+  roomStore.removeItem(namePrefix + seat);
+  roomStore.removeItem(namePrefix + seat + '-profile');
   if (hosting) {
     discovery.close();
-    for (const { key } of lobbySettings) localStorage.removeItem(key);
-    localStorage.removeItem(lobbyKey);
+    for (const { key } of lobbySettings) roomStore.removeItem(key);
+    roomStore.removeItem(lobbyKey);
   } else {
-    localStorage.removeItem(seatPrefix + seat);
+    roomStore.removeItem(seatPrefix + seat);
   }
   seat = null;
 }

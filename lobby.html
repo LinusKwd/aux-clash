@@ -9,14 +9,16 @@
   <link rel="icon" href="aux-mascot.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="lobby.css">
-  <script src="motion.js" defer></script>
   <script src="preferences.js" defer></script>
+  <script src="motion.js" defer></script>
   <script src="album-pool.js" defer></script>
   <script src="profile.js" defer></script>
   <script src="account.js" defer></script>
+  <script src="rooms.js" defer></script>
   <script src="lobby.js" defer></script>
   <script src="playback.js" defer></script>
   <script src="ambience.js" defer></script>
+  <script src="reverse-songs.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -91,18 +93,23 @@
             </span>
             <span id="settings-summary" aria-live="polite" aria-atomic="true">
               <span>Rounds <strong id="summary-rounds"></strong></span>
-              <span>Pick time <strong id="summary-pick"></strong></span>
+              <span><span id="time-label">Pick time</span> <strong id="summary-pick"></strong></span>
               <span>Clip length <strong id="summary-clip"></strong></span>
             </span>
           </button>
-          <button id="mode" type="button" disabled>
-            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+          <div id="mode" role="group" aria-labelledby="mode-title">
+            <div id="mode-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 5h8q4 0 5 5l1 6a2.5 2.5 0 0 1-4.3 2.3L15 15.5H9l-2.7 2.8A2.5 2.5 0 0 1 2 16l1-6q1-5 5-5Z"/>
               <path d="M6 10.5h4m-2-2v4m7-1h.1m2.4-2h.1"/>
             </svg>
             Mode
-            <small>Coming soon</small>
-          </button>
+            </div>
+            <input id="game-mode" type="hidden" value="standard">
+            <button type="button" value="standard" aria-pressed="true" title="Pick a song for a prompt">Standard</button>
+            <button type="button" value="reverse" aria-pressed="false" title="Write a prompt for a song">Reverse</button>
+            <button type="button" value="imposter" aria-pressed="false" title="Find the player who only got a hint · 3+ players">Imposter</button>
+          </div>
         </div>
         <button id="start" class="action" hidden>Start Round</button>
         <p id="waiting" hidden>Waiting for the host…</p>
@@ -121,6 +128,39 @@
       <time id="next-countdown"></time>
     </div>
     <p id="status" aria-live="polite"></p>
+    <section id="role-card" hidden aria-live="polite" aria-atomic="true">
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs>
+          <symbol id="mark-bluff" viewBox="0 0 64 64">
+            <path fill="currentColor" fill-rule="evenodd" d="M3 16Q17 16 32 23Q47 16 61 16L57 37Q52 53 37 44L32 39L27 44Q12 53 7 37ZM13 28Q18 42 27 34Q22 28 13 28M51 28Q46 42 37 34Q42 28 51 28"/>
+          </symbol>
+          <symbol id="mark-innocent" viewBox="0 0 64 64">
+            <path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M8 40V31a24 24 0 0 1 48 0v9"/>
+            <g fill="currentColor"><rect x="5" y="30" width="14" height="23" rx="6"/><rect x="45" y="30" width="14" height="23" rx="6"/><path d="M32 20Q34 34 43 35Q34 37 32 50Q30 37 21 35Q30 34 32 20"/></g>
+          </symbol>
+          <symbol id="mark-victory" viewBox="0 0 64 64">
+            <path fill="currentColor" d="M5 18L20 29L32 9L44 29L59 18L52 45H12ZM13 49H51V55H13Z"/>
+          </symbol>
+          <symbol id="mark-clue" viewBox="0 0 64 64">
+            <path fill="currentColor" d="M22 14L54 7V42a10 8 0 1 1-6-7V20L28 25V48a10 8 0 1 1-6-7Z"/>
+          </symbol>
+        </defs>
+      </svg>
+      <div class="reveal-stage" aria-hidden="true">
+        <div class="role-disc"><div class="disc-label"></div></div>
+      </div>
+      <strong></strong>
+      <p></p>
+    </section>
+    <section id="deduction" hidden aria-label="Impostor vote">
+      <div class="ballot-meter">
+        <p id="ballot-progress" aria-live="polite"></p>
+        <progress id="ballot-time" max="45000" aria-label="Voting time remaining"></progress>
+        <time id="ballot-clock"></time>
+      </div>
+      <p id="verdict"></p>
+      <div id="suspects"></div>
+    </section>
     <section id="vote" hidden aria-label="Prompt vote">
       <div class="countdown">
         <progress id="time-left" max="15000" aria-label="Voting time remaining"></progress>
@@ -143,6 +183,12 @@
         <span id="pick-count" aria-live="polite"></span>
         <time id="clock"></time>
       </div>
+      <form id="write-prompt" hidden>
+        <label for="prompt-text">What moment would this song fit?</label>
+        <textarea id="prompt-text" rows="2" maxlength="160" required placeholder="A song for …"></textarea>
+        <button class="action">Submit prompt</button>
+        <small role="status"></small>
+      </form>
       <div id="picker">
         <form id="search" role="search" aria-label="YouTube music">
           <input id="query" type="search" aria-label="Song, artist or lyrics" placeholder="Song, artist or lyrics" autocomplete="off" maxlength="100" enterkeyhint="search">
@@ -175,6 +221,10 @@
         </div>
         <a id="watch" target="_blank" rel="noopener noreferrer" hidden>Watch on YouTube ↗</a>
         <button id="versions" class="player-option" hidden>Choose another YouTube video</button>
+        <div id="clip-vote" hidden>
+          <button type="button" id="skip-clip" aria-pressed="false" aria-describedby="clip-votes">Skip clip</button>
+          <span id="clip-votes" role="status"></span>
+        </div>
         <section id="clip-editor" aria-label="Select a clip" hidden>
           <div class="clip-times">
             <label for="clip-start">Your clip <span id="clip-length"></span></label>
@@ -231,7 +281,7 @@
       <div id="encore-vote" hidden>
         <button id="play-best" class="action" type="button" aria-pressed="false">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg>
-          Play best song <span aria-live="polite"></span>
+          <strong id="best-label">Play best song</strong> <span aria-live="polite"></span>
         </button>
         <time id="encore-countdown"></time>
       </div>
@@ -240,7 +290,12 @@
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg>
         Skip <span aria-live="polite"></span>
       </button>
-      <button class="close">Back to lobby</button>
+    </div>
+    <div id="game-end" hidden>
+      <button id="back-lobby" type="button" class="player-option" hidden>Back to Lobby</button>
+      <button id="play-again" type="button" class="action" hidden>Play Again</button>
+      <span id="host-wait" role="status" hidden>Waiting for Host</span>
+      <a id="leave-game" href="index.html" hidden>Leave Lobby</a>
     </div>
   </section>
   </main>
@@ -261,7 +316,7 @@
     <div class="view-details">
       <h2 id="view-name"></h2>
       <div id="view-account"></div>
-      <dl class="career-stats" aria-label="Lifetime stats" hidden></dl>
+      <section class="career-stats" aria-label="Lifetime stats" hidden></section>
       <h3>Unlocked titles</h3>
       <div id="view-titles"></div>
     </div>
@@ -332,6 +387,7 @@
       <input id="player-name" maxlength="20" required pattern=".*\S.*" autocomplete="nickname" spellcheck="false" autofocus>
       <button class="action">Continue</button>
     </form>
+    <button id="lobby-signin" class="action secondary" type="button">Sign in</button>
     <a class="close" href="index.html">Leave lobby</a>
   </dialog>
 </body>

@@ -495,6 +495,34 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
 .close { padding: 14px; margin-top: 10px; font-weight: 700 }
 .close:hover { color: var(--purple) }
 
+main:has(#how-to-play):not(:has(#game:not([hidden]))) {
+  padding-bottom: max(48px, 5svh, var(--menu-bottom, 0px), calc(44px + env(safe-area-inset-bottom)));
+}
+#how-to-play {
+  position: absolute;
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: 50%;
+  translate: -50% 0;
+  width: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  color: #eee9f5;
+  font: 400 13px/1.4 "Segoe UI", Arial, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
+  outline-offset: -4px;
+}
+#how-to-play:hover { color: var(--lime) }
+#game:not([hidden]) ~ #how-to-play { display: none }
+#game-guide { width: min(92vw, 460px); max-height: 90svh; padding: 26px 24px 12px; text-align: left }
+#game-guide h2 { font-size: 26px; text-align: center }
+#game-guide h3 { margin: 16px 0 4px; color: #ccff37; font-size: 17px }
+#game-guide h3:nth-of-type(2) { color: #50ffdc }
+#game-guide h3:nth-of-type(3) { color: #ff6572 }
+#game-guide small { color: #cec6da; margin-left: 5px; font-size: 12px }
+#game-guide p { margin: 5px 0; font-size: 15px }
+
 #user-tools {
   position: fixed;
   top: 12px;
@@ -524,6 +552,63 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
 #account-dialog { padding: 30px 18px 16px }
 #account-dialog p { margin: 12px auto 20px; font-size: 15px; max-width: 310px; overflow-wrap: anywhere }
 #account-button span { max-width: min(28vw, 155px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.rank-title:not([hidden]) {
+  display: inline-block;
+  padding: .36em .65em;
+  color: var(--badge-color);
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  background: #17131f;
+  border-radius: .5em;
+  font: 800 11px/1.1 "Segoe UI", Arial, sans-serif;
+  white-space: nowrap;
+  text-shadow: none;
+  vertical-align: middle;
+}
+.rank-title:is([data-tier="2"], [data-tier="3"], [data-tier="4"], [data-tier="5"]) {
+  background: linear-gradient(115deg, color-mix(in srgb, currentColor 17%, #17131f), #17131f);
+  border-color: color-mix(in srgb, currentColor 70%, transparent);
+}
+.rank-title:is([data-tier="3"], [data-tier="4"], [data-tier="5"]) {
+  background:
+    linear-gradient(115deg, color-mix(in srgb, currentColor 18%, #17131f), #17131f) padding-box,
+    linear-gradient(115deg, var(--badge-shades)) border-box;
+  border-color: transparent;
+}
+.rank-title:is([data-tier="3"], [data-tier="4"], [data-tier="5"])::before {
+  content: "";
+  display: inline-block;
+  width: .8em;
+  height: .9em;
+  margin-right: .38em;
+  vertical-align: -.05em;
+  background: linear-gradient(135deg, var(--badge-shades));
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.rank-title:is([data-tier="4"], [data-tier="5"]) {
+  color: color-mix(in srgb, var(--badge-color) 65%, white);
+  box-shadow: 0 0 .85em color-mix(in srgb, var(--badge-color) 30%, transparent);
+  text-shadow: 0 0 .65em var(--badge-color);
+}
+.rank-title:is([data-tier="4"], [data-tier="5"])::before {
+  clip-path: polygon(50% 0, 63% 35%, 100% 50%, 63% 65%, 50% 100%, 37% 65%, 0 50%, 37% 35%);
+}
+.rank-title[data-tier="5"] {
+  color: #20132d;
+  background: linear-gradient(110deg, var(--badge-shades), white, var(--badge-shades)) 0% 50% / 230% 100% border-box;
+  border-color: #ffffffa6;
+  text-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.rank-title[data-tier="5"]::before { background: currentColor }
+.rank-title[data-rank="gold"]::before {
+  width: 1.15em;
+  clip-path: polygon(0 10%, 28% 42%, 50% 0, 72% 42%, 100% 10%, 85% 100%, 15% 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rank-title[data-tier="5"] { animation: title-shine 4s ease-in-out infinite alternate }
+}
+@keyframes title-shine { to { background-position: 100% 50% } }
 .owner-title:not([hidden]) {
   display: inline-flex;
   align-items: center;
@@ -546,7 +631,11 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
   background: currentColor;
   clip-path: polygon(0 10%, 28% 42%, 50% 0, 72% 42%, 100% 10%, 85% 100%, 15% 100%);
 }
-#user-tools #account-button:has(.owner-title:not([hidden])) { padding: 6px 7px 6px 13px }
+#user-tools #account-button:has(.title-badge:not([hidden])) { padding: 6px 7px 6px 13px }
+#account-button:has(.rank-title:not([hidden])) svg { display: none }
+@media (max-width: 520px) {
+  #account-button .rank-title:not([hidden]) { display: none }
+}
 #account-dialog:has(.owner-title:not([hidden])) { border-top-color: #ff465d }
 #account-dialog .owner-title { font-size: 19px; margin-bottom: 14px; box-shadow: 0 0 24px #ff17352b }
 @media (max-width: 375px) {
@@ -557,6 +646,7 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
 #account-dialog h2 { font-size: clamp(22px, 6vw, 30px) }
 #credentials { padding: 0 6px }
 #credentials label:not([hidden]) { display: block; text-align: left; font-weight: 700 }
+.account-scope:not([hidden]) { display: block; margin: 0 0 16px; font-size: 14px; color: #cec6da; line-height: 1.45 }
 #credentials input:not([type=checkbox]) {
   font: 500 17px "Segoe UI", Arial, sans-serif;
   letter-spacing: normal;
@@ -591,30 +681,45 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
 #switch-account { margin-top: 12px }
 #switch-account, #sign-out { color: var(--purple); font-weight: 700; padding: 12px }
 #account-dialog .close { margin-top: 0 }
-#guest-random, .locked-option, .locked-option small {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+#guest-random { display: flex; align-items: center; justify-content: center; gap: 7px }
+.guest-benefits { color: #cec6da; margin: 18px auto; font-size: 15px; line-height: 1.5; max-width: 32ch }
+.profile-nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 16px 0;
+  padding: 4px;
+  border-radius: 15px;
+  background: #100e16;
+  border: 1px solid #ffffff17;
 }
-#guest-random { justify-content: center }
-.locked-options { display: grid; gap: 7px; margin: 14px 0 18px }
-.locked-option {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid #ffffff20;
-  background: #1b1723;
+.profile-nav button {
+  border-radius: 11px;
+  background: transparent;
+  color: #cec6da;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 750;
+  padding: 11px 0;
 }
-.locked-option small { color: #cec6da; font-size: 12px; font-weight: 500 }
-.locked-option:hover { border-color: var(--purple) }
-.locked-option:hover small { color: var(--purple) }
+.profile-nav button:hover { background: #ffffff10 }
+.profile-nav button[aria-pressed=true] { color: #160e24; background: var(--purple) }
+.match-style {
+  color: var(--purple);
+  background: #c09aff14;
+  padding: 9px 12px;
+  font-size: 13px;
+  border-radius: 10px;
+  margin: -4px 0 16px;
+}
+.match-style:hover { background: #c09aff26 }
+#profile-edit .picture-actions { margin-bottom: 16px }
+#profile-editor .profile-preview { background: linear-gradient(115deg, #392650, #1d172b 85%) }
+#profile-editor .profile-preview b { display: block; line-height: 1.2 }
+#profile-editor .profile-preview small { font-size: 13px; font-weight: 500 }
 #user-tools #account-button.has-profile { background: #191420; border-color: #9368cb }
 #account-button img { border-radius: 50% }
 #account-button:has(img:not([hidden])) svg { display: none }
-#user-tools #account-button:has(.owner-title:not([hidden])) span { max-width: min(18vw, 130px) }
+#user-tools #account-button:has(.title-badge:not([hidden])) span { max-width: min(18vw, 130px) }
 #account-dialog:has(:is(#profile-editor, #guest-profile):not([hidden])) { width: min(94vw, 424px); padding: 22px 22px 10px }
 #account-dialog:has(:is(#profile-editor, #guest-profile):not([hidden])) h2 { margin-bottom: 14px }
 #profile-editor { text-align: left; font-weight: 700 }
@@ -632,25 +737,52 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
 .profile-preview b { font-size: 21px; overflow-wrap: anywhere }
 .profile-preview small { display: block; color: #cec6da; margin-top: 4px; overflow-wrap: anywhere }
 .career-stats:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --accent: #ccff37;
   margin: 14px 0;
   border: 1px solid #ffffff20;
   background: #17141e;
-  padding: 11px 0;
+  padding: 10px;
   border-radius: 12px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.career-stats div + div { border-left: 1px solid #ffffff23 }
+.career-stats[data-mode="reverse"] { --accent: #50ffdc }
+.career-stats[data-mode="imposter"] { --accent: #ff6572 }
+.stat-tabs, .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px }
+.stat-tabs button { background: #ffffff0c; color: var(--paper); font-size: clamp(11px, 3vw, 14px); font-weight: 800; border-radius: 8px; padding: 9px 0 }
+.stat-tabs button[aria-pressed="true"] { background: var(--accent); color: #100d18 }
+.stat-grid { margin: 12px 0 0; row-gap: 12px }
+.stat-grid div:not(:nth-child(3n+1)) { border-left: 1px solid #ffffff23 }
 .career-stats dt { font-size: 12px; font-weight: 600; color: #cec6da }
-.career-stats dd { margin: 3px 0 0; color: var(--lime); font-size: clamp(15px, 4vw, 19px); font-weight: 900; overflow-wrap: anywhere }
-.career-stats div:nth-child(3) dd { color: #ffd76b }
-#account-dialog .profile-preview .owner-title { margin: 0 0 0 6px; vertical-align: middle; font-size: 11px }
+.career-stats dd { margin: 3px 0 0; color: var(--accent); font-size: clamp(15px, 4vw, 19px); font-weight: 900; overflow-wrap: anywhere }
+.stat-stars { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px solid #ffffff23; padding-top: 6px }
+.stat-stars dd { color: #ffd76b }
+#account-dialog .profile-preview .title-badge { margin: 6px 0 0; vertical-align: middle; font-size: 11px }
+.rank-list { margin: 12px 0; border: 1px solid #ffffff24; background: #17141e; border-radius: 12px; padding: 0 12px }
+.rank-list summary { cursor: pointer; font-size: 14px; padding: 14px 0; color: var(--purple) }
+.rank-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid #ffffff1c;
+}
+.rank-list strong.rank-title { justify-self: start; font-size: clamp(11px, 3.4vw, 14px); white-space: normal }
+.rank-list small { grid-column: 1; font-weight: 500; font-size: 12px; color: #cec6da }
+.rank-list span { grid-area: 1 / 2 / 3; font-size: 13px; font-variant-numeric: tabular-nums }
+.rank-color { color: #fff6e6; text-shadow: none; font-weight: 900 }
+@supports (background-clip: text) {
+  .rank-color {
+    background-image: linear-gradient(110deg, var(--shades));
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
 .picture-actions { display: flex; gap: 7px; margin: 10px 0 8px }
 .profile-sharing:not([hidden]) { display: block; font-size: 13px; font-weight: 500; line-height: 1.4; color: #cec6da; margin-bottom: 14px }
 .picture-actions input[hidden] { display: none }
-.picture-actions button, .profile-title select, #cover-picker button:not(.close, .cover-results button) {
+.picture-actions button, #cover-picker button:not(.close, .cover-results button) {
   background: #271d35;
   border: 1px solid #694d89;
   border-radius: 10px;
@@ -761,7 +893,82 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
 .swatches input::-webkit-color-swatch-wrapper { padding: 0 }
 .swatches input::-webkit-color-swatch { border-radius: 50%; border: 1px solid #15121c }
 .profile-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px }
-.profile-title select { min-width: 110px; color-scheme: dark }
+.profile-title select { min-width: 132px }
+
+select {
+  color-scheme: dark;
+  color: var(--purple);
+  font: 700 15px/1.3 "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, #302342, #21192e);
+  border: 1px solid #79589e;
+  border-radius: 14px;
+  padding: 10px 13px;
+  min-height: 44px;
+  box-shadow: inset 0 1px #ffffff0d;
+}
+select:enabled { cursor: pointer }
+select:disabled { opacity: .6 }
+select:enabled:hover, select:focus-visible {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 14%, transparent);
+}
+select:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px }
+
+/* Keep native selection and keyboard handling, including in modal dialogs. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select, select::picker(select) { appearance: base-select }
+  select { align-items: center; justify-content: space-between; gap: 14px }
+  select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: -4px 3px 0 0;
+    border: solid var(--purple);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  select:open::picker-icon { transform: translateY(4px) rotate(225deg) }
+  select:open {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 18%, transparent);
+  }
+  select::picker(select) {
+    margin-block: 6px;
+    padding: 5px;
+    max-height: min(300px, 42dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--purple) transparent;
+    background: color-mix(in srgb, var(--purple) 12%, #100e16);
+    border: 1px solid color-mix(in srgb, var(--purple) 55%, #100e16);
+    border-radius: 17px;
+    box-shadow: 0 14px 36px #0009, inset 0 1px #ffffff12;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 39px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    color: var(--paper);
+    cursor: pointer;
+  }
+  select option::checkmark { order: 1; margin-inline-start: auto }
+  select option:checked {
+    color: var(--purple);
+    background: color-mix(in srgb, var(--purple) 15%, transparent);
+  }
+  select option:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--purple) 26%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    select::picker-icon { transition: transform .18s ease }
+    select { transition: border-color .18s, box-shadow .18s }
+  }
+}
 #profile-editor .action, #guest-signin { height: 48px; font-size: 17px }
 #account-dialog:has(#profile-editor:not([hidden])) form[method=dialog], #sign-out:not([hidden]) {
   display: inline-block; width: 46%; margin-top: 10px;
@@ -789,31 +996,69 @@ p { line-height: 1.5; margin: 22px 0; color: #dfd9e8 }
   #user-tools button { padding-inline: 11px }
 }
 body:has(#preferences-button) main { padding-top: max(66px, 6svh) }
-#preferences { text-align: left; padding: 28px clamp(18px, 5vw, 30px) 32px }
-#preferences h2 { margin: 0 }
-#preferences p { margin: 6px 0 22px; font-size: 14px; color: #c4bdce }
-#preferences label { display: block; font-weight: 700 }
+#performance-notice {
+  position: fixed;
+  inset: calc(60px + env(safe-area-inset-top, 0px)) 0 auto;
+  z-index: 15;
+  width: fit-content;
+  max-width: 94vw;
+  margin: 0 auto;
+  padding: 9px 14px;
+  border: 1px solid var(--lime);
+  border-radius: 12px;
+  color: var(--paper);
+  background: #17141e;
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+#performance-notice::before { content: '✓'; color: var(--lime); margin-right: 8px }
+#preferences {
+  text-align: left;
+  width: min(94vw, 450px);
+  max-height: 92dvh;
+  padding: 20px clamp(12px, 4vw, 22px) 0;
+  overscroll-behavior: contain;
+  font-size: 15px;
+}
+#preferences h2 { margin: 0; font-size: clamp(24px, 6vw, 29px) }
+#preferences p { margin: 4px 0 0; font-size: 13px; color: #c4bdce; line-height: 1.4 }
+#preferences > section {
+  margin-top: 12px;
+  background: #ffffff08;
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+  padding: 13px clamp(10px, 3vw, 16px);
+}
+#preferences h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--purple) }
+#preferences label { display: block; font-weight: 650 }
+#preferences label:has([type="range"]) { margin-top: 8px }
 #preferences label span { float: right; color: var(--lime); font-variant-numeric: tabular-nums }
 #preferences input {
   accent-color: var(--lime);
   cursor: pointer;
-  margin: 8px 0 16px;
+  margin: 4px 0 0;
   padding: 0;
-  height: 24px;
+  height: 28px;
 }
 #preferences input:disabled { opacity: .5; cursor: default }
 #preferences label:has([role=switch]) {
-  border-top: 1px solid #ffffff25;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 0;
+  min-height: 44px;
+  gap: 8px;
   cursor: pointer;
 }
+#preferences p + label { border-top: 1px solid #ffffff1c; margin-top: 10px; padding-top: 5px }
 #preferences [role=switch] {
   appearance: none;
   margin: 0;
+  flex: none;
   width: 44px;
+  height: 24px;
+  border-radius: 20px;
   border: 0;
   background: #514a5e;
 }
@@ -828,9 +1073,12 @@ body:has(#preferences-button) main { padding-top: max(66px, 6svh) }
 }
 #preferences [role=switch]:checked { background: var(--lime) }
 #preferences [role=switch]:checked::before { transform: translateX(20px); background: var(--ink) }
-#preferences label + p { margin-top: -6px }
+#preferences label + p { margin-top: -4px }
+#preferences > form { padding: 14px 0 19px }
+#preferences > form button { height: 48px; font-size: 17px }
 
 @media (max-aspect-ratio: 1/1) {
+  main:not(.lobby) { --menu-bottom: min(31svh, 61vw) }
   main { padding: 11svh 0 min(31svh, 61vw) }
   .cover-wall {
     mask-image:
@@ -850,6 +1098,7 @@ body:has(#preferences-button) main { padding-top: max(66px, 6svh) }
 }
 
 @media (max-height: 660px) and (orientation: portrait) {
+  main:not(.lobby) { --menu-bottom: 29svh }
   main { padding: 8svh 0 29svh }
   .menu { width: 36svh }
 }
@@ -860,6 +1109,29 @@ body:has(#preferences-button) main { padding-top: max(66px, 6svh) }
   .actions { width: clamp(200px, 35vw, 275px); gap: 12px; margin-top: 15px }
   .action { height: 43px; font-size: 16px; border-radius: 11px }
 }
+
+:root.performance-mode,
+.performance-mode *,
+.performance-mode *::before,
+.performance-mode *::after,
+.performance-mode dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.performance-mode :is([data-name-style], .record-sleeve, .ticket-mascot, #replay) { filter: none !important }
+.performance-mode .hand::before { content: none }
+.performance-mode dialog::backdrop { backdrop-filter: none }
+.performance-mode .cover-wall { mask-image: none; opacity: .18 }
+.performance-mode .cover-reel {
+  --tile: 20vw;
+  width: 100vw;
+  rotate: none;
+  margin: 0;
+  mask-image: linear-gradient(black, transparent);
+}
+.performance-mode .cover-track img { height: min(20vw, 24svh); object-fit: cover }
+.performance-mode .lobby:has(#game:not([hidden])) :is(.cover-wall, .artwork) { display: none }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, dialog[open]::backdrop {
