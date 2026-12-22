@@ -35,6 +35,7 @@ async function initialize() {
   const resultColumns = { mode: 'TEXT', game_won: 'INTEGER', role_name: 'TEXT' };
   if (postgres) {
     await db.query(schema);
+    await db.query('ALTER TABLE local_accounts ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE');
     await db.query('ALTER TABLE profiles ADD COLUMN IF NOT EXISTS name_style TEXT, ADD COLUMN IF NOT EXISTS avatar_large BYTEA');
     for (const [name, type] of Object.entries(resultColumns)) {
       await db.query('ALTER TABLE round_results ADD COLUMN IF NOT EXISTS ' + name + ' ' + type);

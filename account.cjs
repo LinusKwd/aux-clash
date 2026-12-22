@@ -55,7 +55,9 @@ async function recordRound(name, data, send) {
 async function profile(name) {
   const saved = await get('SELECT nickname, color, title, avatar_id, name_style FROM profiles WHERE username=?', name.toLowerCase());
   const stats = await statistics(name);
-  const owner = !process.env.DATABASE_URL && name === 'Linus';
+  const owner = process.env.DATABASE_URL
+    ? (await get('SELECT is_owner FROM local_accounts WHERE username=?', name.toLowerCase()))?.is_owner === true
+    : name === 'Linus';
   const { titles, styles } = rankUnlocks(stats, owner);
   const preferred = saved?.name_style ?? (titles.includes('Owner') ? 'owner' : 'solid');
   return {
@@ -170,6 +172,24 @@ module.exports = async function account(req, res, origin) {
   const send = (status, data = {}) => res.writeHead(status).end(JSON.stringify(data));
   if (req.headers['x-aux-clash'] !== 'account') return send(403);
   if (req.method !== 'GET' && req.headers.origin !== origin) return send(403);
+  if (req.url === '/api/account/import-linus') {
+    if (origin !== 'https://aux-clash.onrender.com' || req.method !== 'POST' ||
+        !process.env.DATABASE_URL || Date.now() > 1797979295089) return send(403);
+    const data = await readJson(req, 1024);
+    if (typeof data?.record !== 'string' || typeof data.signature !== 'string') return send(400);
+    const record = Buffer.from(data.record, 'base64');
+    const publicKey = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAvCmno4j4lPqnYbVJhFCFgNlLHM2UgMtZIJ5tyKXLDVA=
+-----END PUBLIC KEY-----`;
+    if (record.length !== 80 || !require('node:crypto').verify(null, record, publicKey,
+      Buffer.from(data.signature, 'base64'))) return send(403);
+    const added = await run('INSERT INTO local_accounts (username,display_name,salt,password_hash,is_owner) ' +
+      'VALUES (?,?,?,?,TRUE) ON CONFLICT(username) DO NOTHING', 'linus', 'Linus', record.subarray(0,16), record.subarray(16));
+    if (!added) return send(409);
+    const stored = await get('SELECT salt,password_hash FROM local_accounts WHERE username=?', 'linus');
+    const verified = timingSafeEqual(record, Buffer.concat([stored.salt, stored.password_hash]));
+    return send(201, { verified, owner: (await profile('Linus')).titles.includes('Owner') });
+  }
   if (!available) return req.method === 'GET' ? send(200, { name: null })
     : send(503, { error: 'Accounts are unavailable. You can play as a guest.' });
   const { key, name } = await sessionFor(req);
