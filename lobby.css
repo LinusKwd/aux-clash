@@ -1256,6 +1256,15 @@
   .clip-track { height: 46px }
 }
 
+#rating-prompt {
+  max-width: 52ch;
+  margin: 0 auto 12px;
+  color: #c9bfd7;
+  font: 500 clamp(13px, 1.5vw, 15px)/1.4 "Segoe UI", Arial, sans-serif;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 #rating {
   border-top: 1px solid #ffffff25;
   margin-top: 20px;

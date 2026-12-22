@@ -463,6 +463,7 @@ const feedback = document.querySelector('#feedback');
 const results = document.querySelector('#results');
 const clock = document.querySelector('#clock');
 const listening = document.querySelector('#listening');
+const ratingPrompt = document.querySelector('#rating-prompt');
 const winnerSong = document.querySelector('#winner-song');
 const player = document.querySelector('#player');
 
@@ -527,6 +528,8 @@ function scheduleClock(update, deadline, step) {
 }
 
 function resetRound() {
+  ratingPrompt.hidden = true;
+  ratingPrompt.textContent = '';
   clipVote.hidden = true;
   promptForm.hidden = true;
   clearTimeout(timer);
@@ -1183,6 +1186,9 @@ function showSong() {
   title.textContent = round.track ? 'Prompt ' + progress + ' · ' + round.prompt
     : 'Song ' + progress + ' · ' + clipRange(song, round.clipSeconds);
   statusText.textContent = song.promptText || song.title + ' · ' + song.artist;
+  // Reverse already shows the submitted prompt. Keep Impostor prompts secret.
+  ratingPrompt.textContent = round.track || round.imposterId ? '' : round.prompt;
+  ratingPrompt.hidden = !ratingPrompt.textContent;
   const currentPick = document.querySelector('#current-pick');
   currentPick.hidden = Boolean(round.series?.anonymousPicks);
   if (currentPick.hidden) currentPick.replaceChildren();
