@@ -176,7 +176,7 @@ function handle(request, response) {
         request.headers['x-aux-clash'] !== 'room') return response.writeHead(403).end();
     return rooms(request, response);
   }
-  if (route === '/api/account' || route === '/api/account/import-linus') {
+  if (route === '/api/account') {
     if (numericHost) return response.writeHead(403).end();
     return account(request, response, origin);
   }

@@ -155,6 +155,28 @@ test('pre-mode results merge into Standard without inventing full games', async 
   assert.deepEqual(after.modes.reverse, { played: 1, wins: 1, stars: 3, games: 1, gameWins: 1 });
 });
 
+test('hosted owner privileges follow the database flag and cannot be set by profile edits', async t => {
+  const request = await setup(t, false);
+  const path = '/api/account';
+  const { run } = require('../database.cjs');
+  await run('ALTER TABLE local_accounts ADD COLUMN is_owner BOOLEAN NOT NULL DEFAULT FALSE');
+  // Use the PostgreSQL role branch with SQLite as a test database.
+  process.env.DATABASE_URL = 'test';
+  t.after(() => { delete process.env.DATABASE_URL; });
+  const credentials = { name: 'HostedUser', password: 'local-test-only' };
+  assert.equal((await request(path, 'POST', { ...credentials, name:'Linus', action:'register' })).status, 409);
+  const ordinary = (await request(path, 'POST', { ...credentials, action:'register' })).json();
+  assert.equal(ordinary.titles.includes('Owner'), false);
+  assert.equal((await request(path, 'PUT', { ...ordinary, is_owner:true, title:'Owner' })).status, 400);
+  await run('UPDATE local_accounts SET is_owner=TRUE WHERE username=?', 'hosteduser');
+  const owner = (await request(path, 'POST', { ...credentials, action:'login' })).json();
+  assert.equal(owner.title, 'Owner');
+  assert.equal(owner.titles.length, 11);
+  assert.equal(owner.nameStyle, 'owner');
+  await run('UPDATE local_accounts SET is_owner=FALSE WHERE username=?', 'hosteduser');
+  assert.equal((await request(path)).json().titles.includes('Owner'), false);
+});
+
 test('local Owner can equip all titles and colors after reload without changing stats', async t => {
   const request = await setup(t, false);
   const path = '/api/account';

@@ -758,19 +758,52 @@ main:has(#how-to-play):not(:has(#game:not([hidden]))) {
 .stat-stars { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px solid #ffffff23; padding-top: 6px }
 .stat-stars dd { color: #ffd76b }
 #account-dialog .profile-preview .title-badge { margin: 6px 0 0; vertical-align: middle; font-size: 11px }
-.rank-list { margin: 12px 0; border: 1px solid #ffffff24; background: #17141e; border-radius: 12px; padding: 0 12px }
-.rank-list summary { cursor: pointer; font-size: 14px; padding: 14px 0; color: var(--purple) }
-.rank-list > div {
+.profile-title legend { width: 100%; padding: 0 }
+.rank-count { float: right; color: var(--purple); font-size: 12px; font-variant-numeric: tabular-nums }
+.rank-list {
+  position: relative;
+  margin: 8px 0 16px;
+  padding: 5px;
+  border: 1px solid #735794;
+  border-radius: 16px;
+  background: #15111d;
+  max-height: clamp(180px, 32dvh, 286px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #9474bc transparent;
+}
+.rank-list button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 8px;
+  gap: 4px 8px;
   align-items: center;
-  padding: 10px 0;
-  border-top: 1px solid #ffffff1c;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 10px;
+  text-align: left;
+  border-radius: 11px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #e6daf7;
+  font: 700 14px/1.3 "Segoe UI", Arial, sans-serif;
 }
-.rank-list strong.rank-title { justify-self: start; font-size: clamp(11px, 3.4vw, 14px); white-space: normal }
+.rank-list button + button { margin-top: 3px }
+.rank-list button:enabled:hover { background: #c09aff18 }
+.rank-list button:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px }
+.rank-list button[aria-pressed=true] { border-color: #a37ad5; background: #342448 }
+.rank-list button[aria-pressed=true]::after {
+  content: "✓"; color: var(--lime); font-size: 17px; grid-area: 1 / 2 / -1;
+}
+#account-dialog .rank-list .title-badge {
+  justify-self: start; margin: 0; font-size: clamp(11px, 3.4vw, 13px); white-space: normal;
+}
 .rank-list small { grid-column: 1; font-weight: 500; font-size: 12px; color: #cec6da }
-.rank-list span { grid-area: 1 / 2 / 3; font-size: 13px; font-variant-numeric: tabular-nums }
+.rank-list button:disabled { cursor: not-allowed; background: #ffffff04; color: #aaa5b3 }
+.rank-list button:disabled small { color: #aaa5b3 }
+#account-dialog .rank-list button:disabled .rank-title {
+  filter: grayscale(1); opacity: .7; box-shadow: none; text-shadow: none; animation: none;
+}
+.rank-list span { grid-area: 1 / 2 / 3; font-size: 12px; font-variant-numeric: tabular-nums }
 .rank-color { color: #fff6e6; text-shadow: none; font-weight: 900 }
 @supports (background-clip: text) {
   .rank-color {
@@ -892,8 +925,6 @@ main:has(#how-to-play):not(:has(#game:not([hidden]))) {
 .swatches input { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); border: none; padding: 4px }
 .swatches input::-webkit-color-swatch-wrapper { padding: 0 }
 .swatches input::-webkit-color-swatch { border-radius: 50%; border: 1px solid #15121c }
-.profile-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px }
-.profile-title select { min-width: 132px }
 
 select {
   color-scheme: dark;

@@ -63,26 +63,44 @@ function showTitle(badge, title) {
   }
 }
 
-function renderRanks(section, profile) {
+function renderRanks(section, profile, selection) {
   const ranks = rankProgress(profile.stats);
   const unlocked = ranks.filter(rank => profile.titles.includes(rank.title)).length;
   section.replaceChildren();
-  const summary = document.createElement('summary');
-  summary.textContent = 'Next unlocks · ' + (ranks.length - unlocked) + ' left';
-  section.hidden = unlocked === ranks.length;
-  section.append(summary);
-  for (const rank of ranks) {
-    if (profile.titles.includes(rank.title)) continue;
-    const row = document.createElement('div');
-    const title = document.createElement('strong');
-    const target = document.createElement('small');
-    const action = document.createElement('span');
-    showTitle(title, rank.title);
-    target.textContent = rank.goal + ' ' + rank.target + ' · ' + rank.color;
-    action.textContent = rank.progress + ' / ' + rank.goal;
-    row.append(title, target, action);
+  section.parentElement.querySelector('.rank-count').textContent = unlocked + ' / ' + ranks.length + ' unlocked';
+  function choice(value, label) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.value = value;
+    row.disabled = Boolean(value) && !profile.titles.includes(value);
+    row.setAttribute('aria-pressed', value === selection.value);
+    row.onclick = () => {
+      selection.value = value;
+      for (const item of section.children) item.setAttribute('aria-pressed', item === row);
+      selection.dispatchEvent(new Event('change'));
+    };
+    const badge = document.createElement('strong');
+    if (value) showTitle(badge, value);
+    else badge.textContent = label;
+    row.append(badge);
     section.append(row);
+    return row;
   }
+  choice('', 'No title');
+  if (profile.titles.includes('Owner')) choice('Owner');
+  for (const rank of ranks) {
+    const row = choice(rank.title);
+    const target = document.createElement('small');
+    target.textContent = rank.goal + ' ' + rank.target + ' · ' + rank.color;
+    row.append(target);
+    if (row.disabled) {
+      const progress = document.createElement('span');
+      progress.textContent = rank.progress + ' / ' + rank.goal;
+      row.append(progress);
+    }
+  }
+  const active = section.querySelector('[aria-pressed=true]');
+  section.scrollTop = active ? active.offsetTop : 0;
 }
 
 function renderStats(container, stats) {
@@ -170,14 +188,17 @@ function createProfileEditor(dialog, save) {
       <small class="profile-sharing">Lobby players can see your @username, stats, unlocked titles and full picture.</small>
     </section>
     <section id="profile-style" hidden>
-      <label class="profile-title">Title<select name="playerTitle"></select></label>
+      <fieldset class="profile-title">
+        <legend>Title <small class="rank-count"></small></legend>
+        <input type="hidden" name="playerTitle">
+        <div class="rank-list" role="group" aria-label="Choose a title"></div>
+      </fieldset>
       <button type="button" class="match-style" hidden></button>
       <fieldset hidden><legend>Name style</legend><div class="name-styles"></div></fieldset>
       <fieldset><legend>Name color</legend><div class="swatches"></div></fieldset>
     </section>
     <section id="profile-stats" hidden>
       <section class="career-stats" aria-label="Lifetime stats" hidden></section>
-      <details class="rank-list"></details>
     </section>
     <button class="action" type="submit">Save profile</button>`;
   dialog.querySelector('[role=status]').before(form);
@@ -194,6 +215,10 @@ function createProfileEditor(dialog, save) {
       const panel = button.getAttribute('aria-controls');
       button.setAttribute('aria-pressed', panel === id);
       form.querySelector('#' + panel).hidden = panel !== id;
+    }
+    if (id === 'profile-style') {
+      const list = form.querySelector('.rank-list');
+      list.scrollTop = list.querySelector('[aria-pressed=true]')?.offsetTop || 0;
     }
   }
   for (const button of navigation.children) {
@@ -339,10 +364,8 @@ function createProfileEditor(dialog, save) {
   load.rewards = (profile, selected = title.value) => {
     if (form.hidden || profile.name !== accountName) return;
     renderStats(form.querySelector('.career-stats'), profile.stats);
-    const ranks = form.querySelector('.rank-list');
-    renderRanks(ranks, profile);
-    title.replaceChildren(new Option('None', ''), ...profile.titles.map(t => new Option(t, t)));
-    title.value = selected;
+    title.value = profile.titles.includes(selected) ? selected : '';
+    renderRanks(form.querySelector('.rank-list'), profile, title);
     styles.replaceChildren();
     for (const style of profile.styles || ['solid']) {
       const option = document.createElement('button');
