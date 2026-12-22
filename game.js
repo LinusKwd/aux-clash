@@ -456,13 +456,14 @@ function soloLobby() {
 }
 
 function updateStartLabel(current) {
+  const label = document.querySelector('#start-label');
   start.disabled = current === 'waiting' && gameMode.value === 'imposter' && imposterSeats().length < 3;
   if (start.disabled) {
-    start.innerHTML = '<span>Start game<small>Imposter requires 3+ players</small></span>';
+    label.innerHTML = 'Start game<small>Imposter requires 3+ players</small>';
   } else if (current === 'waiting' && hosting && soloLobby()) {
-    start.innerHTML = '<span>Against bot<small>Multiplayer requires 2+ players</small></span>';
+    label.innerHTML = 'Against bot<small>Multiplayer requires 2+ players</small>';
   } else {
-    start.textContent = current === 'waiting' ? 'Start game' : 'Rejoin game';
+    label.textContent = current === 'waiting' ? 'Start game' : 'Rejoin game';
   }
 }
 

@@ -1334,24 +1334,15 @@ body:has(#preferences-button) main { padding-top: max(66px, 6svh) }
   row-gap: 0;
 }
 .playback-actions button { flex: 1 1 112px; min-height: 44px; margin-top: 10px }
-#pause-video::before {
-  content: "";
+.media-icon {
   display: inline-block;
-  height: 16px;
-  vertical-align: -3px;
-  background: var(--purple);
+  width: 1.25em;
+  height: 1.25em;
+  fill: currentColor;
+  pointer-events: none;
 }
-#pause-video:not(.can-resume)::before {
-  width: 5px;
-  margin-right: 17px;
-  border-radius: 2px;
-  box-shadow: 9px 0 var(--purple);
-}
-#pause-video.can-resume::before {
-  width: 14px;
-  margin-right: 8px;
-  clip-path: path("M0 2 Q0 -1 2.6 .5 L12.6 6.3 Q15.4 8 12.6 9.7 L2.6 15.5 Q0 17 0 14 Z");
-}
+.playback-actions .media-icon { margin-right: 6px; vertical-align: -.25em }
+#pause-video .media-icon { color: var(--purple) }
 #replay { color: var(--ink); background: var(--purple) }
 #replay.needs-play { background: var(--lime) }
 #replay:hover { filter: brightness(1.1) }

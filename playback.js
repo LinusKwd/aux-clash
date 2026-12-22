@@ -159,8 +159,10 @@ function createPlayback(container) {
     checkProgress();
   }
 
-  function playButton(label, highlight = false) {
-    replay.textContent = onDuration ? '▶ Play clip' : label;
+  function playButton(action = 'Play', highlight = false) {
+    if (onDuration) action = 'Play';
+    replay.querySelector('span').textContent = action + ' clip';
+    replay.querySelector('use').setAttribute('href', action === 'Replay' ? '#icon-replay' : '#icon-play');
     replay.classList.toggle('needs-play', highlight);
     replay.hidden = false;
   }
@@ -169,7 +171,7 @@ function createPlayback(container) {
     clearTimeout(timeout);
     pause.hidden = true;
     note.textContent = 'Press Play clip to start the video with sound.';
-    playButton('▶ Play clip', true);
+    playButton('Play', true);
   }
 
   // An iframe can finish loading a blank document without firing a YouTube error.
@@ -200,8 +202,8 @@ function createPlayback(container) {
   }
 
   function setPauseLabel(paused) {
-    pause.classList.toggle('can-resume', paused);
-    pause.textContent = paused ? 'Resume' : 'Pause';
+    pause.querySelector('use').setAttribute('href', paused ? '#icon-play' : '#icon-pause');
+    pause.querySelector('span').textContent = paused ? 'Resume' : 'Pause';
   }
 
   function play() {
@@ -209,7 +211,7 @@ function createPlayback(container) {
       setPauseLabel(false);
     } else {
       note.textContent = 'Starting video…';
-      playButton('▶ Play clip');
+      playButton();
     }
     pauseReason = null;
     youtube.playVideo();
@@ -290,7 +292,7 @@ function createPlayback(container) {
     pauseReason = background ? 'background' : null;
     pause.hidden = true;
     note.textContent = background ? '' : 'Loading video…';
-    playButton('▶ Play clip', background);
+    playButton('Play', background);
     if (background) youtube.cueVideoById(clip);
     else youtube.loadVideoById(clip);
     checkProgress();
@@ -341,7 +343,7 @@ function createPlayback(container) {
             if (inBackground()) {
               pauseReason = 'background';
               note.textContent = '';
-              playButton('▶ Play clip', true);
+              playButton('Play', true);
             } else play();
           },
           onAutoplayBlocked(event) {
@@ -367,7 +369,7 @@ function createPlayback(container) {
               note.textContent = '';
               versions.hidden = true;
               watch.hidden = true;
-              playButton('↻ Replay clip');
+              playButton('Replay');
               checkProgress();
             } else if (event.data === state.BUFFERING) {
               checkProgress();
@@ -376,7 +378,7 @@ function createPlayback(container) {
               pause.hidden = true;
               if (event.data === state.ENDED) pauseReason = null;
               note.textContent = '';
-              playButton(event.data === state.ENDED ? '↻ Replay clip' : '▶ Resume clip');
+              playButton(event.data === state.ENDED ? 'Replay' : 'Resume');
             }
           },
           onError(event) {

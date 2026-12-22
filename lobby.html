@@ -22,6 +22,16 @@
   <script src="game.js" defer></script>
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="icon-play" d="M4 3.6Q4 1 6.3 2.3L21 10.6Q23.4 12 21 13.4L6.3 21.7Q4 23 4 20.4Z"/>
+      <g id="icon-pause">
+        <rect x="4" y="2" width="6" height="20" rx="1.8"/>
+        <rect x="14" y="2" width="6" height="20" rx="1.8"/>
+      </g>
+      <path id="icon-replay" d="M20 3v6h-6M20 9a8.5 8.5 0 1 0 .3 5.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </defs>
+  </svg>
   <main class="lobby">
     <div class="cover-wall" aria-hidden="true">
       <div class="cover-reel"></div>
@@ -115,7 +125,10 @@
             <button type="button" value="imposter" aria-pressed="false" title="Find the player who only got a hint · 3+ players">Imposter</button>
           </div>
         </div>
-        <button id="start" class="action" hidden>Start Round</button>
+        <button id="start" class="action" hidden>
+          <svg class="media-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play"/></svg>
+          <span id="start-label">Start Round</span>
+        </button>
         <p id="waiting" hidden>Waiting for the host…</p>
       </div>
       <p class="lobby-error" role="alert" hidden></p>
@@ -219,8 +232,12 @@
         <div id="player-note" role="status"></div>
         <div id="player"></div>
         <div class="playback-actions">
-          <button id="replay" class="player-option" hidden>▶ Play clip</button>
-          <button id="pause-video" class="player-option" type="button" hidden>Pause</button>
+          <button id="replay" class="player-option" hidden>
+            <svg class="media-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-play"/></svg><span>Play clip</span>
+          </button>
+          <button id="pause-video" class="player-option" type="button" hidden>
+            <svg class="media-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-pause"/></svg><span>Pause</span>
+          </button>
           <button id="reload-video" class="player-option" hidden>Reload player</button>
         </div>
         <a id="watch" target="_blank" rel="noopener noreferrer" hidden>Watch on YouTube ↗</a>
