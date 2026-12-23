@@ -52,10 +52,39 @@ function game() {
     ({ ballotWinner, rolePrompt, start, next, localStorage, displayLobby, updateCount, window,
        tick, callbacks, preferences, scheduleClock, prompts, drawClue, roleCard, suspects, skipClip, clipVoteKey, clipVotes,
        sounds, gameEnd, backToLobby, playAgain, hostWait, leaveGame, deduction,
+       useRoomClock(clock) { onlineRooms = true; roomStore.now = clock; },
        asGuest() { hosting = false; playerId = 'a'; displayLobby(); },
        updateBallot, ballotKey, get state() { return round; } })
   `, context);
 }
+
+test('an Impostor guest with a slow device clock sees the role, hint and picker on time', async () => {
+  const g = startGame();
+  g.localStorage.room = JSON.stringify({ ...g.state, imposterId: 'a' });
+  let elapsed = 0;
+  const clock = await vm.runInNewContext(fs.readFileSync(require.resolve('../rooms.js'), 'utf8') + `
+    (async () => {
+      const room = new SharedRoom();
+      room.syncClock(await roomRequest({}));
+      return () => room.now();
+    })()
+  `, {
+    location: { protocol: 'https:' }, performance: { now: () => elapsed },
+    AbortSignal, fetch: async () => ({ ok: true, json: async () => ({ serverTime: 10000 }) })
+  });
+  g.tick(-120000);
+  g.useRoomClock(clock);
+  g.asGuest();
+  assert.equal(g.roleCard.dataset.kind, 'sealed');
+  for (const [delay, kind] of [[800, 'bluff'], [2200, 'clue'], [3500, null]]) {
+    const timer = g.callbacks.pop();
+    assert.equal(timer.ms, delay);
+    elapsed += delay;
+    timer.fn();
+    if (kind) assert.equal(g.roleCard.dataset.kind, kind);
+    else assert.equal(g.roleCard.hidden, true);
+  }
+});
 
 test('switching performance mode reduces clock updates and preserves the deadline', () => {
   const g = game();

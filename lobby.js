@@ -382,6 +382,7 @@ async function enterOnline(profile, current) {
       return;
     }
     roomStore = new SharedRoom();
+    roomStore.syncClock(result);
     roomStore.auth = { code, token: result.token };
     roomStore.version = result.version;
     roomStore.data = result.state;

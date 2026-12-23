@@ -515,10 +515,14 @@ window.addEventListener('preferencechange', ({ detail }) => {
   if (game.inert) displayLobby();
 });
 
+function gameNow() {
+  return onlineRooms ? roomStore.now() : Date.now();
+}
+
 // Keep deadlines shared across tabs. Static displays only need a tick when
 // the whole second changes, even when the setting changes during a round.
 function scheduleClock(update, deadline, step) {
-  const left = deadline - Date.now();
+  const left = deadline - gameNow();
   if (left <= 0) return;
   const delay = preferences.performanceMode ? left % 1000 || 1000 : Math.min(step, left);
   timer = setTimeout(() => {
@@ -569,7 +573,7 @@ function displayLobby() {
   if (current && !playerName) return;
   if ((starting || selecting) && !document.hidden && !reduceEffects()) {
     const startsAt = starting ? current.voteEnds - voteDuration : current.pickStartsAt;
-    const duration = startsAt - Date.now();
+    const duration = startsAt - gameNow();
     // Late tabs go straight to the current screen instead of replaying the transition.
     if (duration > (starting ? wipeDuration : flightDuration) / 2) {
       transitionToRound(current, starting, startsAt, duration);
@@ -601,7 +605,7 @@ function transitionToRound(current, starting, startsAt, duration) {
   transitionTimer = setTimeout(() => {
     renderRoom(current);
     if (round !== current) return;
-    const timeLeft = startsAt - Date.now();
+    const timeLeft = startsAt - gameNow();
     if (timeLeft <= 0) return finishTransition();
     if (!starting) {
       flight.cancel();
@@ -664,12 +668,12 @@ function renderRoom(current) {
           statusText.textContent = 'Waiting for the picks';
           // Other picks arrive through storage events, including for an eliminated host.
           if (hosting) {
-            timer = setTimeout(updateCount, Math.max(0, round.deadline - Date.now()));
+            timer = setTimeout(updateCount, Math.max(0, round.deadline - gameNow()));
             updateCount();
           }
           return;
         }
-        if (Date.now() < round.pickStartsAt) return showIntro();
+        if (gameNow() < round.pickStartsAt) return showIntro();
         statusText.textContent = rolePrompt(round, playerId);
       }
     }
@@ -751,7 +755,7 @@ function clearVotes() {
 
 function castVote(choice) {
   const current = readRoom();
-  if (!round?.voteEnds || Date.now() >= round.voteEnds || current?.id !== round.id || !current.voteEnds) return;
+  if (!round?.voteEnds || gameNow() >= round.voteEnds || current?.id !== round.id || !current.voteEnds) return;
   roomStore.setItem(voteKey(hosting ? 'host' : playerId), choice);
   updateVote();
 }
@@ -760,7 +764,7 @@ keep.onclick = () => castVote('keep');
 skip.onclick = () => castVote('skip');
 
 function updateVoteClock() {
-  const left = Math.max(0, Math.min(voteDuration, round.voteEnds - Date.now()));
+  const left = Math.max(0, Math.min(voteDuration, round.voteEnds - gameNow()));
   document.querySelector('#vote-clock').textContent = Math.ceil(left / 1000) + 's';
   document.querySelector('#time-left').value = left;
   if (!left) {
@@ -790,7 +794,7 @@ function updateVote() {
   if (hint.textContent !== text) hint.textContent = text;
 
   // Only the host publishes a phase change, including when a guest casts the deciding vote.
-  const now = Date.now();
+  const now = gameNow();
   if (!hosting || (keeps < needed && skips < needed && now < round.voteEnds)) return;
   clearVotes();
   if (skips >= needed) {
@@ -849,7 +853,7 @@ function writePrompt() {
 promptForm.onsubmit = event => {
   event.preventDefault();
   const promptText = promptInput.value.trim();
-  if (!round?.track || round.songs || Date.now() >= round.deadline || readRoom()?.id !== round.id) return;
+  if (!round?.track || round.songs || gameNow() >= round.deadline || readRoom()?.id !== round.id) return;
   if (!promptText) {
     promptInput.focus();
     return;
@@ -875,7 +879,7 @@ function addBotPrompt(songs, owner) {
 
 function updateCount() {
   if (!round?.deadline || round.songs) return;
-  if (round.imposterId && Date.now() < round.pickStartsAt) return;
+  if (round.imposterId && gameNow() < round.pickStartsAt) return;
   const accounts = {};
   let players = activePlayers(accounts);
   if (round.imposterId) {
@@ -892,7 +896,7 @@ function updateCount() {
   }
   document.querySelector('#pick-count').textContent = songs.length + ' / ' + players.length +
     (round.track ? ' prompts submitted' : ' songs submitted');
-  if (!hosting || (songs.length < players.length && Date.now() < round.deadline)) return;
+  if (!hosting || (songs.length < players.length && gameNow() < round.deadline)) return;
   if (round.series?.againstBot) {
     const owner = { id: 'bot', name: 'Aux Bot', avatar: 'aux-mascot.png' };
     if (round.track) addBotPrompt(songs, owner);
@@ -930,7 +934,7 @@ function updateCount() {
 }
 
 function updateClock() {
-  const left = round.deadline - Date.now();
+  const left = round.deadline - gameNow();
   const seconds = Math.max(0, Math.min(round.pickSeconds, Math.ceil(left / 1000)));
   clock.textContent = formatTime(seconds);
   clock.classList.toggle('ending', seconds <= 10);
@@ -953,7 +957,7 @@ function updateClock() {
 }
 
 function previewSong(song) {
-  if (!round?.deadline || round.songs || Date.now() >= round.deadline) return;
+  if (!round?.deadline || round.songs || gameNow() >= round.deadline) return;
   // Keep the search result and any previously submitted pick intact until lock-in.
   draft = { ...song };
   title.textContent = 'Pick a clip';
@@ -1064,7 +1068,7 @@ document.querySelector('#change-song').onclick = () => {
 
 document.querySelector('#lock-pick').onclick = () => {
   const current = readRoom();
-  if (!draft || !round || current?.id !== round.id || current.songs || Date.now() >= round.deadline) return;
+  if (!draft || !round || current?.id !== round.id || current.songs || gameNow() >= round.deadline) return;
   const song = draft;
   closePreview();
   roomStore.setItem('aux-pick-' + round.id + '-' + playerId, JSON.stringify(song));
@@ -1319,10 +1323,10 @@ function finishRound() {
         entry.best = { ...pick, roundNumber: series.number, clipSeconds: round.clipSeconds };
       }
     }
-    if (series.number < series.total) round.nextAt = Date.now() + resultsDuration;
+    if (series.number < series.total) round.nextAt = gameNow() + resultsDuration;
     else if (series.scores.some(entry => entry.best)) {
       const hasWinner = series.scores.some(entry => entry.score > 0);
-      round.revealAt = Date.now() + (hasWinner ? revealDuration : 0);
+      round.revealAt = gameNow() + (hasWinner ? revealDuration : 0);
       round.encoreAt = round.revealAt + resultsDuration;
     }
   }
@@ -1384,7 +1388,7 @@ function showResults() {
   if (round.encore) return showEncore();
   renderScores(!intermediate && Boolean(round.series));
   if (!voting) return;
-  const remainingMs = round.revealAt - Date.now();
+  const remainingMs = round.revealAt - gameNow();
   if (remainingMs > 0) {
     const announcement = [...statusText.childNodes];
     game.classList.add('drumroll');
@@ -1460,7 +1464,7 @@ function resultsVoteKey(id) {
 
 skipResults.onclick = playBest.onclick = () => {
   const deadline = round?.nextAt || round?.encoreAt;
-  if (!deadline || Date.now() < round.revealAt || Date.now() >= deadline || readRoom()?.id !== round.id) return;
+  if (!deadline || gameNow() < round.revealAt || gameNow() >= deadline || readRoom()?.id !== round.id) return;
   const key = resultsVoteKey(playerId);
   if (roomStore.getItem(key)) roomStore.removeItem(key);
   else roomStore.setItem(key, 'skip');
@@ -1468,7 +1472,7 @@ skipResults.onclick = playBest.onclick = () => {
 };
 
 function updateResultsVotes() {
-  if ((!round?.nextAt && !round?.encoreAt) || Date.now() < round.revealAt) return;
+  if ((!round?.nextAt && !round?.encoreAt) || gameNow() < round.revealAt) return;
   const players = activePlayers();
   const needed = round.encoreAt ? Math.floor(players.length / 2) + 1 : Math.ceil(players.length * voteFraction);
   const votes = players.filter(({ id }) => roomStore.getItem(resultsVoteKey(id))).length;
@@ -1481,7 +1485,7 @@ function updateResultsVotes() {
 }
 
 function updateResultsClock() {
-  const seconds = Math.max(0, Math.ceil(((round.nextAt || round.encoreAt) - Date.now()) / 1000));
+  const seconds = Math.max(0, Math.ceil(((round.nextAt || round.encoreAt) - gameNow()) / 1000));
   if (round.encoreAt) encoreCountdown.textContent = 'Auto-play in ' + seconds + 's';
   else countdown.textContent = 'Next round in ' + seconds + 's';
   if (seconds) return;
@@ -1642,18 +1646,25 @@ function revealCard(label, headline, detail, until, kind, owner) {
     return;
   }
   revealTimer = setTimeout(() => {
-    if (round?.outcome && (round.outcome.winner || Date.now() < round.outcome.winnerAt)) showDeduction();
-    else if (round && !round.songs && Date.now() < round.pickStartsAt) showIntro();
+    if (round?.outcome && (round.outcome.winner || gameNow() < round.outcome.winnerAt)) showDeduction();
+    else if (round && !round.songs && gameNow() < round.pickStartsAt) showIntro();
     else displayLobby();
-  }, Math.max(0, until - Date.now()));
+  }, Math.max(0, until - gameNow()));
 }
+
+// A suspended tab may resume with the previous reveal timer still throttled.
+window.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !roleCard.hidden && round?.imposterId && !round.songs && !round.ballotEnds && !round.outcome) {
+    displayLobby();
+  }
+});
 
 function showIntro() {
   const bluff = playerId === round.imposterId;
   const clueAt = round.pickStartsAt - 3500;
-  if (Date.now() < clueAt - 2200) {
+  if (gameNow() < clueAt - 2200) {
     revealCard('Your role', 'Who are you?', 'Keep your role secret', clueAt - 2200, 'sealed');
-  } else if (Date.now() < clueAt) {
+  } else if (gameNow() < clueAt) {
     revealCard('Your role', bluff ? 'Impostor' : 'Innocent',
       bluff ? 'Blend in. Only you get a hint.' : 'Find the player who only gets a hint.',
       clueAt, bluff ? 'bluff' : 'innocent');
@@ -1676,12 +1687,12 @@ function ballotWinner(votes) {
 }
 
 function beginBallot() {
-  round.ballotEnds = Date.now() + 45000;
+  round.ballotEnds = gameNow() + 45000;
   publishRound();
 }
 
 function updateBallotClock() {
-  const left = Math.max(0, round.ballotEnds - Date.now());
+  const left = Math.max(0, round.ballotEnds - gameNow());
   ballotTime.value = left;
   document.querySelector('#ballot-clock').textContent = formatTime(Math.ceil(left / 1000));
   if (!left) updateBallot();
@@ -1691,7 +1702,7 @@ function updateBallot() {
   if (!round?.ballotEnds) return;
   const votes = round.raters.map(id => roomStore.getItem(ballotKey(id)))
     .filter(id => id === 'skip' || round.raters.includes(id));
-  const seconds = Math.max(0, Math.ceil((round.ballotEnds - Date.now()) / 1000));
+  const seconds = Math.max(0, Math.ceil((round.ballotEnds - gameNow()) / 1000));
   const mine = roomStore.getItem(ballotKey(playerId));
   for (const button of suspects.children) {
     button.setAttribute('aria-pressed', button.value === mine);
@@ -1706,7 +1717,7 @@ function updateBallot() {
   const survivors = round.raters.filter(id => id !== elected);
   const winner = elected === round.imposterId ? 'Innocents'
     : survivors.length <= 2 || round.series.number >= round.series.total ? 'Impostor' : null;
-  const revealAt = Date.now();
+  const revealAt = gameNow();
   const winnerAt = revealAt + (elected === 'skip' ? 2400 : 4000);
   round.outcome = { elected, votes, survivors, winner, revealAt, winnerAt };
   if (winner) accountSession.queueResults(round, playerId, preferences.streamer && seatAccount);
@@ -1720,7 +1731,7 @@ function showDeduction() {
   const name = id => player(id).name;
   const spectator = !raters.includes(playerId);
   const skipped = outcome?.elected === 'skip';
-  const now = Date.now();
+  const now = gameNow();
   if (outcome && (outcome.winner || now < outcome.winnerAt)) {
     const { winner, elected, revealAt, winnerAt } = outcome;
     if (winner && now >= winnerAt) {
@@ -1787,7 +1798,7 @@ function showDeduction() {
       row.value = owner.id;
       row.onclick = () => {
         const current = readRoom();
-        if (spectator || current?.id !== round.id || !(current.ballotEnds > Date.now())) return;
+        if (spectator || current?.id !== round.id || !(current.ballotEnds > gameNow())) return;
         roomStore.setItem(ballotKey(playerId), owner.id);
         updateBallot();
       };
@@ -1833,7 +1844,7 @@ function advanceRound({ skipped = false } = {}) {
   round = {
     series,
     id: crypto.randomUUID(), hostId: playerId, prompt, track,
-    voteEnds: Date.now() + intro + voteDuration, pickSeconds: Number(durationSelect.value),
+    voteEnds: gameNow() + intro + voteDuration, pickSeconds: Number(durationSelect.value),
     clipSeconds: track ? 30 : Number(clipDurationSelect.value)
   };
   if (series.imposter) {
@@ -1841,7 +1852,7 @@ function advanceRound({ skipped = false } = {}) {
     round.raters = previous?.outcome?.survivors ?? imposterSeats();
     round.imposterId = previous?.imposterId ?? round.raters[Math.floor(Math.random() * round.raters.length)];
     round.hint = drawClue(prompt);
-    round.pickStartsAt = Date.now() + 6500;
+    round.pickStartsAt = gameNow() + 6500;
     round.deadline = round.pickStartsAt + round.pickSeconds * 1000;
   }
   publishRound();

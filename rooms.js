@@ -3,16 +3,32 @@
 const onlineRooms = location.protocol === 'https:' || window.AUX_ONLINE === true;
 
 async function roomRequest(data, keepalive = false) {
+  const sent = performance.now();
   const res = await fetch('/api/account/rooms', {
     method: 'POST', keepalive, headers: { 'X-Aux-Clash': 'room', 'Content-Type': 'application/json' },
     body: JSON.stringify(data), signal: AbortSignal.timeout(12000)
   });
   const result = await res.json();
   if (!res.ok) throw Object.assign(new Error(result.error), { status: res.status });
+  if (Number.isFinite(result.serverTime)) {
+    result.roundTrip = performance.now() - sent;
+    result.clockOrigin = result.serverTime - (sent + result.roundTrip / 2);
+  }
   return result;
 }
 
 class SharedRoom {
+  // Use the fastest sample to limit network jitter. Refresh after device sleep.
+  bestTrip = Infinity;
+  syncClock(sample) {
+    if (!Number.isFinite(sample.clockOrigin)) return;
+    if (sample.roundTrip > this.bestTrip && Math.abs(sample.clockOrigin - this.clockOrigin) < 1000) return;
+    this.clockOrigin = sample.clockOrigin;
+    this.bestTrip = sample.roundTrip;
+  }
+  now() {
+    return this.clockOrigin == null ? Date.now() : Math.floor(this.clockOrigin + performance.now());
+  }
   data = {};
   pending = {};
   active = true;
@@ -37,8 +53,10 @@ class SharedRoom {
     this.pending = {};
     let delay = 450;
     try {
-      const { state, version } = await roomRequest({ ...this.auth, action: 'sync', version: this.version, changes });
+      const result = await roomRequest({ ...this.auth, action: 'sync', version: this.version, changes });
       if (!this.active) return;
+      this.syncClock(result);
+      const { state, version } = result;
       this.version = version;
       if (state) {
         const before = this.data;

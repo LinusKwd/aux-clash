@@ -126,7 +126,7 @@ module.exports = function createRooms(account) {
       } catch { return send(400, 'Invalid lobby update.'); }
     }
     const { id, seat } = member;
-    return send(200, { id, seat, token: member.token, version: room.version,
+    return send(200, { id, seat, token: member.token, version: room.version, serverTime: Date.now(),
       state: data.version === room.version ? undefined : room.state });
   };
 };
